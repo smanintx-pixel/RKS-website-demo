@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Turn the Design-canvas boards (src/*.dc.html) into a plain static site (dist/)."""
+import os, re, json, shutil, copy, sys
+from bs4 import BeautifulSoup, NavigableString
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))  # repo root
+SRC, RAW, DIST, STATIC = (os.path.join(HERE, d) for d in ('src', 'assets_raw', 'dist', 'static'))
+
+SLUG = {
+    'Main': 'index', 'History': 'our-history', 'Officers': 'executive-board', 'Connected': 'connected',
+    'Events': 'events', 'Gallery': 'photo-gallery', 'Directory': 'business-directory',
+    'BiggerBetterBusiness': 'bigger-and-better-business', 'Education': 'education',
+    'Scholarship': 'scholarship', 'ScholarshipApply': 'scholarship-apply', 'SocialAction': 'social-action',
+    'SigmaBetaClub': 'sigma-beta-club', 'Donate': 'donate', 'Contact': 'contact', 'Social': 'socialblu',
+    'Members': 'member-login', 'MembersDashboard': 'app-home', 'MembersCommittees': 'app-committee',
+    'MembersCommitteesBrowse': 'app-committees', 'MembersDirectory': 'app-directory',
+    'MembersDocuments': 'app-documents', 'MembersCalendar': 'app-calendar', 'MembersDues': 'app-dues',
+    'MembersDuesPay': 'app-pay-dues', 'MembersProfile': 'app-profile', 'MembersLimited': 'app-limited',
+    'MembersAdminRoster': 'app-admin-roster', 'MembersHomeMobile': 'app-home', 'MembersCommitteeMobile': 'app-committee',
+}
+PUBLIC = ['Main', 'History', 'Officers', 'Connected', 'Events', 'Gallery', 'Directory', 'BiggerBetterBusiness',
+          'Education', 'Scholarship', 'ScholarshipApply', 'SocialAction', 'SigmaBetaClub', 'Donate', 'Contact', 'Social']
+APP = ['MembersDashboard', 'MembersCommittees', 'MembersCommitteesBrowse', 'MembersDirectory', 'MembersDocuments',
+       'MembersCalendar', 'MembersDues', 'MembersDuesPay', 'MembersProfile', 'MembersLimited', 'MembersAdminRoster']
+MOBILE = {'MembersDashboard': 'MembersHomeMobile', 'MembersCommittees': 'MembersCommitteeMobile'}
+MENUS = {
+    'About': [('History', 'Our History'), ('Officers', 'Executive Board'), ('Connected', 'Connected')],
+    'Programs': [('BiggerBetterBusiness', 'Bigger and Better Business'), ('Directory', 'Business Directory'),
+                 ('Education', 'Education'), ('Scholarship', 'Scholarship'), ('SocialAction', 'Social Action'),
+                 ('SigmaBetaClub', 'Sigma Beta Club')],
+}
+TABS = {'Home': 'MembersDashboard', 'Committees': 'MembersCommitteesBrowse', 'Directory': 'MembersDirectory',
+        'Calendar': 'MembersCalendar', 'Dues': 'MembersDues'}
+TAB_FOR = {'MembersDashboard': 'Home', 'MembersCommittees': 'Committees', 'MembersCommitteesBrowse': 'Committees',
+           'MembersDirectory': 'Directory', 'MembersCalendar': 'Calendar', 'MembersDues': 'Dues', 'MembersDuesPay': 'Dues'}
+DESC = 'Rho Kappa Sigma Alumni Chapter of Phi Beta Sigma Fraternity, Inc., serving Loudoun County, Virginia through Brotherhood, Scholarship and Service.'
+
+# ------------------------------------------------------------------ assets
+ASSET = {}
+def assets():
+    out = os.path.join(DIST, 'assets'); os.makedirs(out, exist_ok=True)
+    for f in sorted(os.listdir(RAW)):
+        bid, ext = os.path.splitext(f)
+        im = Image.open(os.path.join(RAW, f))
+        if im.mode in ('RGBA', 'LA', 'P') and ext.lower() == '.png' and im.size[0] <= 700:
+            shutil.copy(os.path.join(RAW, f), os.path.join(out, bid + '.png')); ASSET[bid] = 'assets/%s.png' % bid; continue
+        im = im.convert('RGB')
+        if max(im.size) > 1600: im.thumbnail((1600, 1600), Image.LANCZOS)
+        im.save(os.path.join(out, bid + '.jpg'), 'JPEG', quality=82, optimize=True, progressive=True)
+        ASSET[bid] = 'assets/%s.jpg' % bid
+
+def fix_urls(html):
+    html = re.sub(r'/_blob/([0-9a-f]{32})', lambda m: ASSET[m.group(1)], html)
+    def link(m):
+        name, rest = m.group(1), m.group(2) or ''
+        if name not in SLUG: MISSING.add(name); return 'href="index.html"'
+        return 'href="%s.html%s"' % (SLUG[name], rest)
+    return re.sub(r'href="([A-Za-z]+)\.dc\.html(#[^"]*)?"', link, html)
+MISSING = set()
+
+# ------------------------------------------------------------------ helpers
+def sty(el):
+    d = {}
+    for part in (el.get('style') or '').split(';'):
+        if ':' in part:
+            k, v = part.split(':', 1); d[k.strip().lower()] = v.strip()
+    return d
+def px(v):
+    m = re.match(r'^(-?\d+(?:\.\d+)?)px$', (v or '').strip()); return float(m.group(1)) if m else None
+def add(el, *cls):
+    cur = el.get('class') or []
+    for c in cls:
+        if c not in cur: cur.append(c)
+    el['class'] = cur
+def tracks(v):
+    v = re.sub(r'repeat\(\s*(\d+)\s*,', lambda m: 'R%s(' % m.group(1), v)
+    n, depth, tok = 0, 0, ''
+    toks = []
+    for ch in v + ' ':
+        if ch == '(': depth += 1
+        if ch == ')': depth -= 1
+        if ch == ' ' and depth == 0:
+            if tok: toks.append(tok)
+            tok = ''
+        else: tok += ch
+    for t in toks:
+        m = re.match(r'R(\d+)\(', t); n += int(m.group(1)) if m else 1
+    return n
+def text_len(el): return len(' '.join(el.get_text(' ', strip=True).split()))
+
+def tag_responsive(root, is_app=False):
+    for el in root.find_all(True):
+        if not el.get('style'): continue
+        if el.find_parent(attrs={'aria-label': 'Chapter announcements'}): continue
+        s = sty(el)
+        g = s.get('grid-template-columns')
+        if g and '{{' not in g:
+            n = tracks(g)
+            if n in (2, 3, 4): add(el, 'gc%d' % n)
+            elif n in (5, 6): add(el, 'gc5')
+            if n >= 3:
+                kids = el.find_all(True, recursive=False)
+                if kids and all(text_len(k) < 70 and not k.find('img') for k in kids): add(el, 'gstat')
+        if s.get('grid-column'): add(el, 'gspan')
+        if s.get('column-count') == '4': add(el, 'cc4')
+        pad = s.get('padding')
+        if pad:
+            p = [px(x) for x in pad.split()]
+            if all(x is not None for x in p) and p:
+                top = p[0]; right = p[1] if len(p) > 1 else p[0]; bottom = p[2] if len(p) > 2 else top
+                if right >= 40: add(el, 'px')
+                elif right >= 28: add(el, 'pxs')
+                if top >= 60 and bottom >= 48: add(el, 'py')
+        fs = px(s.get('font-size'))
+        if fs:
+            if fs >= 40: add(el, 'fz-xl')
+            elif fs >= 30: add(el, 'fz-l')
+            elif fs >= 26: add(el, 'fz-m')
+        gap = (s.get('gap') or '').split()
+        if gap and (px(gap[-1]) or 0) >= 40: add(el, 'gap-l')
+        w = px(s.get('width'))
+        fb = re.match(r'0 0 (\d+)px', s.get('flex', ''))
+        if (w and w >= 280) or (fb and int(fb.group(1)) >= 240): add(el, 'wfix')
+        if s.get('display') == 'flex' and 'column' not in s.get('flex-direction', '') and el.name not in ('header', 'nav', 'a', 'button', 'span'):
+            kids = el.find_all(True, recursive=False)
+            heavy = [k for k in kids if text_len(k) > 80 or 'wfix' in (k.get('class') or []) or px(sty(k).get('width') or '') and px(sty(k).get('width')) >= 280]
+            if len(heavy) >= 2 and 'wrap' not in s.get('flex-wrap', ''): add(el, 'fstack')
+            if 'space-between' in s.get('justify-content', ''): add(el, 'fwrap')
+            if len(kids) >= 4 and all(text_len(k) < 26 for k in kids): add(el, 'fwrap')
+        if 'border-left' in s and 'padding-left' in s and el.parent and 'gstat' in (el.parent.get('class') or []): add(el, 'statcol')
+        if s.get('background-image', '').startswith('radial-gradient') and s.get('position') == 'absolute': add(el, 'dotgrid')
+        bg = s.get('background', '')
+        if el.name in ('section', 'footer', 'nav', 'div') and bg.lower().startswith('#164f90'): add(el, 'on-blue')
+        # cards that lift on hover
+        br = px((s.get('border-radius') or '').split()[0]) if s.get('border-radius') else None
+        if el.name in ('a', 'article') and br and br >= 10 and ('border' in s or 'box-shadow' in s) and text_len(el) > 20: add(el, 'card')
+
+def tag_counts(root):
+    for el in root.find_all(['span', 'div', 'strong', 'p']):
+        if el.find(True): continue
+        t = el.get_text(strip=True)
+        if not re.match(r'^\$?[1-9][\d,]*(\.\d+)?[K%+]?$', t): continue
+        fs = px(sty(el).get('font-size'))
+        if not fs or fs < 30: continue
+        if re.match(r'^(19|20)\d\d$', t): continue
+        el['data-count'] = t
+
+# ------------------------------------------------------------------ shared pieces
+def load(name):
+    soup = BeautifulSoup(open(os.path.join(SRC, name + '.dc.html'), encoding='utf-8').read(), 'html.parser')
+    xdc = soup.find('x-dc')
+    helmet = xdc.find('helmet'); css = helmet.find('style').get_text() if helmet else ''
+    root = [c for c in xdc.find_all(True, recursive=False) if c.name != 'helmet'][0]
+    title = soup.find('title').get_text(strip=True) if soup.find('title') else 'Rho Kappa Sigma Alumni Chapter'
+    script = soup.find('script', attrs={'type': 'text/x-dc'})
+    return soup, root, css, title, script.get_text() if script else ''
+
+def banner_html():
+    soup, root, *_ = load('Main')
+    b = root.find(attrs={'aria-label': 'Chapter announcements'})
+    return str(b)
+
+def do_header(soup, root, name):
+    h = root.find('header')
+    if not h: return
+    add(h, 'site-header')
+    nav = h.find('nav'); nav['id'] = 'primary-nav'; add(nav, 'site-nav')
+    brand = h.find('a')
+    imgs = brand.find_all('img')
+    if len(imgs) > 1: add(imgs[1], 'brand-letters')
+    sub = brand.find_all('span')
+    if len(sub) > 1: add(sub[-1], 'brand-sub')
+    tog = soup.new_tag('button', type='button'); add(tog, 'nav-toggle')
+    tog['aria-expanded'] = 'false'; tog['aria-controls'] = 'primary-nav'; tog['aria-label'] = 'Open menu'
+    tog.append(BeautifulSoup('<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#164f90" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>', 'html.parser'))
+    nav.insert_before(tog)
+    for a in nav.find_all('a', recursive=False):
+        label = a.get_text(strip=True).replace('▾', '').strip()
+        if label in MENUS:
+            dd = soup.new_tag('div'); add(dd, 'dd')
+            btn = soup.new_tag('button', type='button', style=a.get('style', '')); add(btn, 'dd-btn')
+            btn['aria-expanded'] = 'false'; btn['aria-haspopup'] = 'true'
+            btn.append(BeautifulSoup('%s <span class="caret" aria-hidden="true">▾</span>' % label, 'html.parser'))
+            menu = soup.new_tag('div'); add(menu, 'dd-menu')
+            for target, text in MENUS[label]:
+                item = soup.new_tag('a', href=target + '.dc.html'); item.string = text
+                if target == name: item['aria-current'] = 'page'
+                menu.append(item)
+            dd.append(btn); dd.append(menu); a.replace_with(dd)
+
+def do_banner(soup, root, name, banner):
+    note = root.find(attrs={'role': 'note'})
+    existing = root.find(attrs={'aria-label': 'Chapter announcements'})
+    if note: note.extract()
+    if not existing:
+        existing = BeautifulSoup(banner, 'html.parser').find(True)
+        for a in existing.find_all('a'):
+            if a.get('href', '').startswith('#'): a['href'] = 'Events.dc.html'
+        root.insert(0, existing)
+    add(existing, 'ann')
+    add(existing.find('div'), 'ann-track')
+    add(existing.find('button'), 'ann-pause')
+
+def do_reveal(root):
+    secs = [c for c in root.find_all(True, recursive=False) if c.name == 'section']
+    for s in secs[1:]:
+        if '{{' in str(s) or s.find('sc-if') or s.find('sc-for'): continue
+        add(s, 'rv')
+
+def page(title, css, body, extra_script='', desc=DESC, body_class=''):
+    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            '<title>%s</title>\n<meta name="description" content="%s">\n'
+            '<meta name="robots" content="noindex">\n'
+            '<link rel="icon" type="image/png" href="%s">\n'
+            '<style>%s</style>\n<link rel="stylesheet" href="site.css">\n</head>\n<body%s>\n%s\n'
+            '<script src="site.js"></script>\n%s</body>\n</html>\n') % (
+                title, desc, ASSET['3f8f7c7bf20d8008f75477e1fdc6fe8c'], css.strip(),
+                ' class="%s"' % body_class if body_class else '', body, extra_script)
+
+# ------------------------------------------------------------------ page-specific
+def officers(soup, root, script):
+    people = re.findall(r"\{ name: '([^']*)', title: '([^']*)', initials: '([^']*)', email: '([^']*)', photo: \"([^\"]*)\" \}", script)
+    loop = root.find('sc-for')
+    inner = loop.decode_contents()
+    out = ''
+    for n, t, i, e, p in people:
+        h = inner
+        for k, v in (('o.name', n), ('o.title', t), ('o.initials', i), ('o.email', e), ('o.photo', p), ('o.tile', '#dbe3ef'), ('o.ink', '#164f90')):
+            h = h.replace('{{%s}}' % k, v)
+        out += h
+    loop.replace_with(BeautifulSoup(out, 'html.parser'))
+    html = str(root).replace('{{term}}', '2026–2028')
+    assert '{{' not in html, 'officers template left over'
+    return BeautifulSoup(html, 'html.parser').find(True)
+
+def home_slides(soup, root, sec=None):
+    gsoup, groot, *_ = load('Gallery')
+    photos = [{'src': ASSET[re.search(r'/_blob/([0-9a-f]{32})', i['src']).group(1)], 'alt': i.get('alt', '')} for i in groot.find_all('img') if '/_blob/' in i.get('src', '')]
+    sec = sec or root.find(id='gallery')
+    box = sec.find('button', attrs={'aria-label': 'Previous photo'}).parent
+    tiles = [d for d in box.find_all('div', recursive=False)]
+    # start the slideshow on the three photos the design shows
+    first = [ASSET[re.search(r'/_blob/([0-9a-f]{32})', t['style']).group(1)] for t in tiles]
+    order = [p for p in photos if p['src'] == first[1]] + [p for p in photos if p['src'] == first[2]] + \
+            [p for p in photos if p['src'] not in first] + [p for p in photos if p['src'] == first[0]]
+    box['data-slides'] = json.dumps(order[:12], ensure_ascii=False)
+    for k, t in enumerate(tiles):
+        add(t, 'slide', 'slide-main' if k == 1 else 'slide-side')
+    foot = box.find_next_sibling('div')
+    cap = foot.find('span'); cap['data-slide-caption'] = ''
+    dots = foot.find('div', attrs={'aria-hidden': 'true'}); dots['data-slide-dots'] = ''
+    foot.find('button')['data-slide-pause'] = ''
+
+def gallery(soup, root):
+    home_slides(soup, root, root)
+    for i in root.find_all('img'):
+        if '/_blob/' in i.get('src', '') and 'break-inside' in i.get('style', ''): add(i, 'gal-item'); i['loading'] = 'lazy'
+
+def directory(soup, root):
+    groups = []
+    for sec in root.find_all('section'):
+        arts = sec.find_all('article')
+        h2 = sec.find('h2')
+        if not arts or not h2: continue
+        gname = h2.find(string=True, recursive=False).strip()
+        sec['data-group'] = gname; groups.append((gname, sec))
+        for a in arts: a['data-cat'] = gname
+    first = groups[0][1]
+    chips = '<button type="button" class="chip" aria-pressed="true" data-cat="">All</button>' + ''.join(
+        '<button type="button" class="chip" aria-pressed="false" data-cat="%s">%s</button>' % (g.replace('&', '&amp;'), g.replace('&', '&amp;')) for g, _ in groups)
+    tools = ('<section style="display: flex; flex-direction: column; gap: 14px; padding: 0 48px 32px">'
+             '<div class="dir-tools"><input type="search" aria-label="Search businesses" placeholder="Search by name or type of business">%s</div>'
+             '<p data-dir-count aria-live="polite" style="margin: 0; font-size: 14px; color: #3a3a3a"></p></section>') % chips
+    first.insert_before(BeautifulSoup(tools, 'html.parser'))
+
+def signin(soup, root):
+    cards = root.find_all('div', style=re.compile(r'width:400px'))
+    if len(cards) < 2: return
+    a, b = cards[0], cards[1]
+    a['data-signin'] = 'ask'; b['data-signin'] = 'sent'
+    box = a.find('div', string=re.compile('you@example'))
+    if box:
+        inp = soup.new_tag('input', type='email', placeholder='you@example.com', style=box.get('style', '') + ';font-family:inherit;width:100%')
+        inp['aria-label'] = 'Email'; inp['autocomplete'] = 'email'
+        box.replace_with(inp)
+    go = a.find('a', href=re.compile('MembersDashboard')); go['data-signin-go'] = ''
+    st = b.find('strong');
+    if st: st['data-signin-email'] = ''
+    back = b.find('a', href=re.compile(r'Members\.dc\.html')); back['data-signin-back'] = ''
+    resend = b.find('a', href=re.compile('MembersDashboard'))
+    enter = BeautifulSoup('<a href="MembersDashboard.dc.html" style="text-align:center;text-decoration:none;padding:14px;border-radius:12px;background:#164f90;color:#FFFFFF;font-weight:700;font-size:15px">Open the sign-in link</a>', 'html.parser')
+    resend.insert_before(enter)
+    resend['href'] = '#'; resend['data-signin-resend'] = ''
+    tail = root.find('a', href=re.compile(r'Main\.dc\.html'), string=re.compile('Back to the chapter website'))
+    if tail:
+        links = BeautifulSoup('<span class="demo-links">More screens: <a href="MembersLimited.dc.html">Limited access (dues past due)</a><a href="MembersAdminRoster.dc.html">Admin roster upload</a></span>', 'html.parser')
+        tail.insert_before(links)
+
+def tabs_html(active):
+    soup, root, *_ = load('MembersHomeMobile')
+    nav = root.find('nav', attrs={'aria-label': 'Tabs'})
+    out = BeautifulSoup(str(nav), 'html.parser').find('nav')
+    for sp in out.find_all('span', recursive=False):
+        label = sp.get_text(strip=True)
+        on = label == active
+        st = re.sub(r'color:#[0-9a-fA-F]{6}', 'color:%s' % ('#164f90' if on else '#3a3a3a'), sp.get('style', ''))
+        a = soup.new_tag('a', href=TABS[label] + '.dc.html', style=st)
+        if on: a['aria-current'] = 'page'
+        for c in list(sp.contents): a.append(c.extract())
+        svg = a.find('svg')
+        if svg: svg['stroke'] = '#164f90' if on else '#3a3a3a'
+        sp.replace_with(a)
+    return out
+
+def split_mounts(root):
+    """Sections that still carry template syntax are rendered in the browser."""
+    tpls, n = [], 0
+    for sec in list(root.find_all(True, recursive=False)):
+        h = str(sec)
+        if '{{' in h or '<sc-' in h:
+            n += 1; tid = 'tpl%d' % n
+            for el in sec.find_all(True):
+                if el.get('onclick'): el['data-on-click'] = el['onclick']; del el['onclick']
+                for hint in [k for k in el.attrs if k.startswith('hint-')]: del el[hint]
+            tpls.append('<template id="%s">%s</template>' % (tid, str(sec)))
+            mount = BeautifulSoup('<div class="dc-mount" data-tpl="%s"></div>' % tid, 'html.parser').find('div')
+            sec.replace_with(mount)
+    return ''.join(tpls)
+
+# ------------------------------------------------------------------ build
+def build():
+    if os.path.isdir(DIST): shutil.rmtree(DIST)
+    os.makedirs(DIST); assets()
+    for f in os.listdir(STATIC): shutil.copy(os.path.join(STATIC, f), os.path.join(DIST, f))
+    banner = banner_html()
+    for name in PUBLIC:
+        soup, root, css, title, script = load(name)
+        if name == 'Officers': root = officers(soup, root, script); soup = BeautifulSoup('', 'html.parser')
+        do_banner(soup, root, name, banner); do_header(soup, root, name)
+        if name == 'Main': home_slides(soup, root)
+        if name == 'Gallery': gallery(soup, root)
+        if name == 'Directory': directory(soup, root)
+        tag_responsive(root); do_reveal(root); tag_counts(root)
+        extra = ''
+        if name in ('Contact', 'Donate'):
+            tpls = split_mounts(root)
+            extra = '%s\n<script>%s\nwindow.RKSComponent = Component;</script>\n' % (tpls, script.strip())
+        html = page(title, css, str(root), '')
+        if extra: html = html.replace('<script src="site.js"></script>\n', '<script src="site.js"></script>\n' + extra)
+        open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(fix_urls(html))
+    # sign-in
+    soup, root, css, title, script = load('Members')
+    note = root.find(attrs={'role': 'note'});
+    if note: note.extract()
+    signin(soup, root); tag_responsive(root, True)
+    open(os.path.join(DIST, 'member-login.html'), 'w', encoding='utf-8').write(fix_urls(page(title, css, str(root))))
+    # app screens
+    for name in APP:
+        soup, root, css, title, script = load(name)
+        for note in root.find_all(attrs={'role': 'note'}): note.extract()
+        tag_responsive(root, True); add(root, 'app')
+        body = ''
+        if name in MOBILE:
+            msoup, mroot, mcss, *_ = load(MOBILE[name])
+            for note in mroot.find_all(attrs={'role': 'note'}): note.extract()
+            nav = mroot.find('nav', attrs={'aria-label': 'Tabs'})
+            if nav: nav.extract()
+            add(mroot, 'm-only', 'app-m'); add(root, 'd-only')
+            body = str(root) + str(mroot)
+        else:
+            body = str(root)
+        tabs = tabs_html(TAB_FOR.get(name, ''))
+        add(tabs, 'app-tabs', 'm-only')
+        body += str(tabs)
+        open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(fix_urls(page(title, css, body, body_class='is-app')))
+    # netlify extras
+    open(os.path.join(DIST, '_headers'), 'w').write('/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/assets/*\n  Cache-Control: public, max-age=604800\n')
+    open(os.path.join(DIST, '_redirects'), 'w').write('/home /index.html 301\n/members /member-login.html 301\n/app /app-home.html 301\n')
+    open(os.path.join(DIST, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /\n')
+    print('pages', len([f for f in os.listdir(DIST) if f.endswith('.html')]), 'missing link targets', sorted(MISSING))
+
+if __name__ == '__main__':
+    build()

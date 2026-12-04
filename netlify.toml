@@ -1,0 +1,4 @@
+# The finished site lives in dist/. No build step runs on Netlify.
+[build]
+  publish = "dist"
+  command = ""

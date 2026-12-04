@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Executive Board — Rho Kappa Sigma</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;background:#FFFFFF}
+a{color:#164f90}a:hover{color:#0f3868}
+header{position:sticky;top:0;z-index:50}
+[style*="#dbe3ef"],[style*="rgb(219, 227, 239)"],[style*="#e8eef6"],[style*="rgb(232, 238, 246)"]{background-color:#e3e4e2 !important}
+[style*="#d6e2f5"],[style*="rgb(214, 226, 245)"]{color:#FFFFFF !important}
+[style*="#4a4f55"],[style*="rgb(74, 79, 85)"]{color:#3a3a3a !important}
+</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; background: #FFFFFF">
+
+  <div role="note" style="padding: 7px 48px; background: #c8c9c7; color: #1a1a1a; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: center">Sample content · The email addresses on this page are placeholders</div>
+  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 48px; border-bottom: 1px solid #c8c9c7; background: #FFFFFF">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #1a1a1a">
+      <img src="/_blob/3f8f7c7bf20d8008f75477e1fdc6fe8c" alt="Rho Kappa Sigma Alumni Chapter logo" style="width: 52px; height: 52px">
+      <img src="/_blob/9403cbca9a724f1a644ba9696b208d14" alt="Phi Beta Sigma Greek letters" style="height: 30px; width: auto">
+      <div style="display: flex; flex-direction: column; line-height: 1.2; border-left: 1px solid #c8c9c7; padding-left: 12px">
+        <span style="font-weight: 700; font-size: 15px">Rho Kappa Sigma Alumni Chapter</span>
+        <span style="font-size: 12px; color: #4a4f55">Phi Beta Sigma Fraternity, Inc. · Loudoun County, Virginia</span>
+      </div>
+    </a>
+    <nav aria-label="Primary" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
+      <a href="History.dc.html" style="text-decoration: none; color: #164f90; border-bottom: 2px solid #164f90; padding-bottom: 2px">About ▾</a>
+      <a href="Main.dc.html" style="text-decoration: none; color: #1a1a1a">Programs ▾</a>
+      <a href="Events.dc.html" style="text-decoration: none; color: #1a1a1a">Events</a>
+      
+      <a href="Donate.dc.html" style="text-decoration: none; color: #1a1a1a">Donate</a>
+      <a href="Contact.dc.html" style="text-decoration: none; color: #1a1a1a">Contact us</a>
+      <a href="Members.dc.html" style="text-decoration: none; color: #164f90; border: 1.5px solid #164f90; padding: 10px 18px; border-radius: 8px; font-weight: 600">Member login</a>
+    </nav>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 12px; padding: 72px 48px 56px; background: #164f90; color: #FFFFFF; position: relative; isolation: isolate"><div aria-hidden="true" style="position: absolute; top: 0; right: 0; width: 46%; height: 100%; z-index: -1; pointer-events: none; background-image: radial-gradient(#FFFFFF 1.5px, transparent 1.7px); background-size: 22px 22px; opacity: 0.22; -webkit-mask-image: linear-gradient(to left, #000, transparent); mask-image: linear-gradient(to left, #000, transparent)"></div>
+    <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #FFFFFF">Leadership</span>
+    <h1 style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 44px; line-height: 1.1; font-weight: 700">Executive Board</h1>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <span style="font-size: 16px; color: #FFFFFF">Term {{term}}</span>
+      <span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #FFFFFF; color: #164f90">Current</span>
+    </div>
+    <p style="margin: 4px 0 0; font-size: 15px; color: #FFFFFF; max-width: 720px">The Brothers elected to lead the Rho Kappa Sigma Alumni Chapter of Phi Beta Sigma Fraternity, Inc. and its work in Loudoun County.</p>
+  </section>
+
+  <div aria-hidden="true" data-slant style="height: 56px; background: linear-gradient(to bottom right, #164f90 calc(50% - 0.5px), #f4f5f5 50%)"></div>
+  <section style="padding: 24px 48px 72px; background: #f4f5f5">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+      <sc-for list="{{officers}}" as="o" hint-placeholder-count="8">
+        <article style="display: flex; flex-direction: column; gap: 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #c8c9c7; overflow: hidden; min-width: 0">
+          <div aria-hidden="true" style="aspect-ratio: 1 / 1; background: {{o.tile}}; background-image: {{o.photo}}; background-size: cover; background-position: center top; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; color: {{o.ink}}">{{o.initials}}</div>
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 20px">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3">{{o.name}}</h2>
+            <span style="font-size: 14px; color: #4a4f55">{{o.title}}</span>
+            <a href="mailto:{{o.email}}" style="margin-top: 6px; font-size: 14px; font-weight: 600; text-decoration: none">Email →</a>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; padding: 56px 48px 72px">
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 28px; border-radius: 12px; border: 1px solid #c8c9c7; min-width: 0">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 600">Photo standard</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4a4f55">Every headshot is cropped to a 1:1 square and filled, so no photo is stretched. Shoulders-up, plain background, same lighting where possible. Upload at least 800 × 800 px.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 28px; border-radius: 12px; border: 1px solid #c8c9c7; min-width: 0">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 600">Past boards</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4a4f55">Records with status “Past” stay in the collection and appear on an archive page filtered by term, so the chapter keeps its history without rebuilding anything.</p>
+      <a href="Officers.dc.html" style="font-size: 15px; font-weight: 600; text-decoration: none">View past boards →</a>
+    </div>
+  </section>
+
+  <nav aria-label="Site map" data-sitemap style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding: 48px; background: #164f90; color: #FFFFFF; font-size: 14px; border-top: 1px solid #FFFFFF"><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><span style="font-weight: 700; color: #FFFFFF">Explore</span><a href="Main.dc.html" style="color: #FFFFFF; text-decoration: none">Home</a><a href="History.dc.html" style="color: #FFFFFF; text-decoration: none">Our History</a><a href="Officers.dc.html" style="color: #FFFFFF; text-decoration: none">Executive Board</a><a href="Connected.dc.html" style="color: #FFFFFF; text-decoration: none">Connected</a><a href="Events.dc.html" style="color: #FFFFFF; text-decoration: none">Events</a><a href="Gallery.dc.html" style="color: #FFFFFF; text-decoration: none">Photo Gallery</a></div><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><span style="font-weight: 700; color: #FFFFFF">Programs</span><a href="BiggerBetterBusiness.dc.html" style="color: #FFFFFF; text-decoration: none">Bigger and Better Business</a><a href="Directory.dc.html" style="color: #FFFFFF; text-decoration: none">Business Directory</a><a href="Education.dc.html" style="color: #FFFFFF; text-decoration: none">Education</a><a href="Scholarship.dc.html" style="color: #FFFFFF; text-decoration: none">Scholarship</a><a href="SocialAction.dc.html" style="color: #FFFFFF; text-decoration: none">Social Action</a><a href="SigmaBetaClub.dc.html" style="color: #FFFFFF; text-decoration: none">Sigma Beta Club</a></div><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><span style="font-weight: 700; color: #FFFFFF">Get involved</span><a href="Contact.dc.html" style="color: #FFFFFF; text-decoration: none">Join or contact us</a><a href="Donate.dc.html" style="color: #FFFFFF; text-decoration: none">Donate</a><a href="Members.dc.html" style="color: #FFFFFF; text-decoration: none">Member login</a></div><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><span style="font-weight: 700; color: #FFFFFF">Stay connected</span><a href="Social.dc.html" style="color: #FFFFFF; text-decoration: none">SocialBlu</a><a href="Social.dc.html" style="color: #FFFFFF; text-decoration: none">Facebook</a><a href="Social.dc.html" style="color: #FFFFFF; text-decoration: none">Instagram</a><a href="Social.dc.html" style="color: #FFFFFF; text-decoration: none">X</a></div></nav>
+  <footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding: 32px 48px; background: #164f90; color: #ffffff; font-size: 14px">
+    <span>© 2026 Rho Kappa Sigma Alumni Chapter · Phi Beta Sigma Fraternity, Inc. · Loudoun County, Virginia</span>
+    <a href="Contact.dc.html" style="color: #FFFFFF; text-decoration: none; font-weight: 600">Join or contact us</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"term":{"editor":"text","default":"2026–2028","section":"Data"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = [
+      { name: 'G. Warren Brathwaite', title: 'President', initials: '', email: 'president@example.org', photo: "url('/_blob/107fe68cc983c8e9570c2d962da95c17')" },
+      { name: 'Offia Bright', title: '1st Vice President', initials: '', email: 'vicepresident@example.org', photo: "url('/_blob/386a4e588b1ab3be06492f7492ba1832')" },
+      { name: 'Robert Patterson', title: '2nd Vice President', initials: '', email: 'vicepresident2@example.org', photo: "url('/_blob/bdcd1d0fba8515b3bad69e380e869700')" },
+      { name: 'Phillip Martin', title: 'Recording Secretary', initials: '', email: 'secretary@example.org', photo: "url('/_blob/c4c934df5fa194317ed1c844ea740a85')" },
+      { name: 'Terence Phillips', title: 'Treasurer', initials: '', email: 'treasurer@example.org', photo: "url('/_blob/c444397eebd8e80aed8ab677dde07220')" },
+      { name: 'Stephen Carroll', title: 'Bigger and Better Business Director', initials: '', email: 'biggerbetterbusiness@example.org', photo: "url('/_blob/41f958c14933a1740a8814d780c4f923')" },
+      { name: 'Wesley Dandridge', title: 'Education Chair', initials: '', email: 'education@example.org', photo: "url('/_blob/a97f6f876d1b3b9534dc0adf86f779c9')" },
+      { name: 'Mike Girdy, Sr.', title: 'Social Action Director', initials: '', email: 'socialaction@example.org', photo: "url('/_blob/c25f0f199b8ce5a558096434478fd429')" }
+    ];
+    const officers = base.map((o) => ({
+      ...o,
+      tile: o.open ? '#F9EEDA' : '#dbe3ef',
+      ink: o.open ? '#7A4B00' : '#164f90'
+    }));
+    return { term: this.props.term ?? '2026–2028', officers };
+  }
+}
+</script>
+</body>
+</html>
