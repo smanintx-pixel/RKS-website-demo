@@ -430,6 +430,40 @@
   }
 
 
+  /* ---- chapter app: a Brother's own birthday, Sigmaversary and initiating chapter ---- */
+  function validDate(v, withYear) {
+    var m = withYear ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v) : /^(\d{2})\/(\d{2})$/.exec(v); if (!m) return false;
+    var mo = +m[1], d = +m[2], y = withYear ? +m[3] : 2000;
+    if (mo < 1 || mo > 12 || d < 1) return false;
+    if (d > new Date(y, mo, 0).getDate()) return false;
+    if (withYear && (y < 1914 || new Date(y, mo - 1, d) > new Date())) return false;
+    return true;
+  }
+  function myDetails() { try { return JSON.parse(localStorage.getItem('rks-me-details') || 'null'); } catch (e) { return null; } }
+  function meForm() {
+    var f = $('[data-me-details]'); if (!f) return;
+    var bd = $('#me-bday'), sg = $('#me-sigma'), ch = $('#me-init'), sb = $('#me-show-bday'), ss = $('#me-show-sigma'), err = $('.me-err', f), saved = $('.me-saved', f);
+    var cur = myDetails();
+    if (cur) { bd.value = cur.bday || ''; sg.value = cur.sigma || ''; ch.value = cur.init || ''; sb.checked = cur.showBday !== false; ss.checked = cur.showSigma !== false; }
+    var slash = function (el, parts) { el.addEventListener('input', function () {
+      var d = el.value.replace(/\D/g, ''), out = d.slice(0, 2);
+      if (d.length > 2) out += '/' + d.slice(2, 4);
+      if (parts === 3 && d.length > 4) out += '/' + d.slice(4, 8);
+      el.value = out; saved.textContent = '';
+    }); };
+    slash(bd, 2); slash(sg, 3);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      [bd, sg, ch].forEach(function (x) { x.removeAttribute('aria-invalid'); });
+      var bad = bd.value && !validDate(bd.value, false) ? [bd, 'Enter your birthday as month and day, like 03/14.']
+        : sg.value && !validDate(sg.value, true) ? [sg, 'Enter your Sigmaversary as a full date, like 04/14/2018. It cannot be in the future or before 1914.'] : null;
+      if (bad) { bad[0].setAttribute('aria-invalid', 'true'); err.textContent = bad[1]; err.hidden = false; saved.textContent = ''; bad[0].focus(); return; }
+      err.hidden = true;
+      try { localStorage.setItem('rks-me-details', JSON.stringify({ bday: bd.value, sigma: sg.value, init: ch.value.trim(), showBday: sb.checked, showSigma: ss.checked })); saved.textContent = 'Saved on this device'; }
+      catch (x) { saved.textContent = 'Could not save on this device'; }
+    });
+  }
+
   /* ---- chapter app: account menu and sign out ---- */
   function account() {
     $$('[data-signout]').forEach(function (a) { a.addEventListener('click', function () { try { sessionStorage.clear(); } catch (e) {} }); });
@@ -549,6 +583,12 @@
         var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
         var ic = function (d) { return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
         var mail = ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), phone = ic('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'), chat = ic('<path d="M4 5h16v11H8l-4 4z"/>');
+        var mine = b.id === 1 ? myDetails() : null, fx = { bday: b.bday, sigma: b.sigma, init: b.init };
+        if (mine) fx = { bday: mine.showBday === false ? '' : mine.bday, sigma: mine.showSigma === false ? '' : mine.sigma, init: mine.showSigma === false ? '' : mine.init };
+        var yrs = '';
+        if (fx.sigma) { var sp = fx.sigma.split('/'), nw = new Date(), y = nw.getFullYear() - (+sp[2]); if (nw < new Date(nw.getFullYear(), +sp[0] - 1, +sp[1])) y--; if (y >= 1) yrs = '<small>' + y + (y === 1 ? ' year' : ' years') + ' in Sigma</small>'; }
+        var fact = function (k, v, extra) { return '<div><dt>' + k + '</dt><dd>' + (v ? esc(v) + (extra || '') : 'Not shared') + '</dd></div>'; };
+        var factsBox = '<section class="bro-box"><h3>Sigma details</h3><dl class="bro-facts">' + fact('Birthday', fx.bday) + fact('Sigmaversary', fx.sigma, yrs) + fact('Initiating chapter', fx.init) + '</dl></section>';
         var st = recogStore(), ruleBox = '';
         if (st) {
           var got = st.all().filter(function (r) { return r.to === b.id; }), has = {};
@@ -571,7 +611,7 @@
           (b.phone ? '<a class="bro-btn" href="tel:' + esc(b.phone) + '">' + phone + 'Call</a><a class="bro-btn" href="sms:' + esc(b.phone) + '">' + chat + 'Text</a>'
                    : '<span class="bro-btn" aria-disabled="true">' + phone + 'Phone not shared</span>') +
           '</div></section>' +
-          ruleBox +
+          factsBox + ruleBox +
           '<section class="bro-box"><h3>Ask him about</h3><div class="bro-ask">' + b.ask.map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div></section>' +
           '<section class="bro-box"><h3>Committees</h3><div class="bro-ask">' + b.committees.map(function (a) { return '<span># ' + esc(a) + '</span>'; }).join('') + '</div></section>' +
           '<section class="bro-box"><h3><label for="bro-note">Your private notes</label></h3><textarea id="bro-note" placeholder="What you talked about, what to follow up on. Only you can see this, on this device."></textarea><p class="bro-saved" aria-live="polite"></p></section>';
@@ -584,6 +624,6 @@
     }
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); meForm(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

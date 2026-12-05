@@ -533,6 +533,25 @@ def acct_html(extra=''):
     return ('<div class="acct %s"><button type="button" class="acct-btn" aria-haspopup="true" aria-expanded="false" aria-controls="%s" aria-label="Your account, Bro. Sample Adams"><span aria-hidden="true">BR</span></button>'
             '<div class="acct-menu" id="%s" hidden><a href="MembersProfile.dc.html">Profile</a><a href="Main.dc.html">Chapter website</a><a href="Main.dc.html" data-signout>Sign out</a></div></div>') % (extra, mid, mid)
 
+def app_profile_details(root):
+    """Own profile: birthday, Sigmaversary and initiating chapter, entered by the Brother himself."""
+    me = BROTHERS[0]
+    h = next((x for x in root.find_all('h2') if 'What other Brothers can see' in x.get_text()), None)
+    if not h: return
+    sec = h.find_parent('section')
+    box = BeautifulSoup('<section class="me-details" style="%s"><h2 style="margin:0;font-size:17px;font-weight:700">Sigma details</h2>'
+        '<span style="font-size:13px;color:var(--rks-ink-2);padding:4px 0 12px">You enter these yourself. They are not taken from the BluPrint roster, and your birth year is never asked for.</span>'
+        '<form class="me-form" data-me-details novalidate>'
+        '<div class="me-row"><label for="me-bday">Birthday</label><input id="me-bday" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/DD" value="%s" aria-describedby="me-bday-h"><span class="me-help" id="me-bday-h">Month and day only, like 03/14.</span></div>'
+        '<div class="me-row"><label for="me-sigma">Sigmaversary</label><input id="me-sigma" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" value="%s" aria-describedby="me-sigma-h"><span class="me-help" id="me-sigma-h">The date you were initiated, like 04/14/2018.</span></div>'
+        '<div class="me-row"><label for="me-init">Initiating chapter</label><input id="me-init" autocomplete="off" maxlength="80" value="%s" aria-describedby="me-init-h"><span class="me-help" id="me-init-h">The chapter you were initiated through.</span></div>'
+        '<label class="me-check"><input type="checkbox" id="me-show-bday" checked> Show my birthday to Brothers</label>'
+        '<label class="me-check"><input type="checkbox" id="me-show-sigma" checked> Show my Sigmaversary and initiating chapter to Brothers</label>'
+        '<p class="me-err" role="alert" hidden></p>'
+        '<div class="me-acts"><button type="submit" class="bro-btn primary">Save Sigma details</button><span class="me-saved" role="status"></span></div>'
+        '</form></section>' % (sec.get('style', ''), me['bday'], me['sigma'], esc(me['init'])), 'html.parser')
+    sec.insert_before(box)
+
 def side_exit(root):
     """Sidebar: a labeled way back to the public site, and a sign out that works."""
     for aside in root.find_all('aside'):
@@ -635,18 +654,18 @@ def app_welcome(soup, root, mroot):
 
 
 BROTHERS = [
- dict(id=1,  name='Bro. Sample Adams',   office='President',                  committees=['Technology','Sigma Beta Club'], work='Federal IT program manager', city='Ashburn',       since=2016, ask=['Mentoring','Career moves'], email='president@example.org', phone='555-0101'),
- dict(id=2,  name='Bro. Sample Brooks',  office='1st Vice President',         committees=['Education'],                    work='High school counselor',      city='Leesburg',      since=2017, ask=['College planning','Scholarships'], email='vicepresident@example.org', phone=''),
- dict(id=3,  name='Bro. Sample Carter',  office='Secretary',                  committees=['Social Action','Education'],    work='Attorney',                   city='Sterling',      since=2016, ask=['Wills and estates','Small claims'], email='secretary@example.org', phone='555-0102'),
- dict(id=4,  name='Bro. Sample Davis',   office='Treasurer',                  committees=['Bigger and Better Business'],   work='CPA',                        city='Brambleton',    since=2018, ask=['Taxes','Budgeting'], email='treasurer@example.org', phone=''),
- dict(id=5,  name='Bro. Sample Evans',   office='Education Chair',            committees=['Technology'],                   work='Software engineer',          city='South Riding',  since=2019, ask=['Coding','Interview prep'], email='education@example.org', phone='555-0103'),
- dict(id=6,  name='Bro. Sample Foster',  office='Social Action Director',     committees=['Sigma Beta Club','Social Action'], work='Pastor',                  city='Purcellville',  since=2016, ask=['Community outreach','Public speaking'], email='socialaction@example.org', phone=''),
- dict(id=7,  name='Bro. Sample Grant',   office='',                           committees=['Membership'],                   work='Real estate agent',          city='Ashburn',       since=2020, ask=['Home buying','Investment property'], email='grant@example.org', phone='555-0104'),
- dict(id=8,  name='Bro. Sample Harris',  office='',                           committees=['Bigger and Better Business'],   work='Restaurant owner',           city='Leesburg',      since=2021, ask=['Starting a business','Catering'], email='harris@example.org', phone=''),
- dict(id=9,  name='Bro. Sample Irving',  office='',                           committees=['Scholarship','Education'],      work='Nurse practitioner',         city='Sterling',      since=2017, ask=['Health careers','Wellness'], email='irving@example.org', phone='555-0105'),
- dict(id=10, name='Bro. Sample Jenkins', office='',                           committees=['Technology'],                   work='Cybersecurity analyst',      city='Herndon',       since=2022, ask=['Security clearances','Certifications'], email='jenkins@example.org', phone=''),
- dict(id=11, name='Bro. Sample King',    office='',                           committees=['Sigma Beta Club'],              work='Middle school teacher',      city='Lansdowne',     since=2019, ask=['Youth mentoring','Coaching'], email='king@example.org', phone='555-0106'),
- dict(id=12, name='Bro. Sample Lewis',   office='',                           committees=['Social Action','Membership'],   work='Financial advisor',          city='Ashburn',       since=2018, ask=['Retirement planning','Insurance'], email='lewis@example.org', phone=''),
+ dict(id=1,  name='Bro. Sample Adams',   office='President',                  committees=['Technology','Sigma Beta Club'], work='Federal IT program manager', city='Ashburn',       since=2016, ask=['Mentoring','Career moves'], bday='03/14', sigma='04/14/2018', init='Rho Kappa Sigma Alumni Chapter', email='president@example.org', phone='555-0101'),
+ dict(id=2,  name='Bro. Sample Brooks',  office='1st Vice President',         committees=['Education'],                    work='High school counselor',      city='Leesburg',      since=2017, ask=['College planning','Scholarships'], bday='07/02', sigma='11/19/2005', init='Alpha Chapter, Howard University', email='vicepresident@example.org', phone=''),
+ dict(id=3,  name='Bro. Sample Carter',  office='Secretary',                  committees=['Social Action','Education'],    work='Attorney',                   city='Sterling',      since=2016, ask=['Wills and estates','Small claims'], bday='12/09', sigma='03/28/1999', init='Sample Chapter, Sample University', email='secretary@example.org', phone='555-0102'),
+ dict(id=4,  name='Bro. Sample Davis',   office='Treasurer',                  committees=['Bigger and Better Business'],   work='CPA',                        city='Brambleton',    since=2018, ask=['Taxes','Budgeting'], bday='01/22', sigma='04/07/2018', init='Rho Kappa Sigma Alumni Chapter', email='treasurer@example.org', phone=''),
+ dict(id=5,  name='Bro. Sample Evans',   office='Education Chair',            committees=['Technology'],                   work='Software engineer',          city='South Riding',  since=2019, ask=['Coding','Interview prep'], bday='05/30', sigma='11/16/2019', init='Rho Kappa Sigma Alumni Chapter', email='education@example.org', phone='555-0103'),
+ dict(id=6,  name='Bro. Sample Foster',  office='Social Action Director',     committees=['Sigma Beta Club','Social Action'], work='Pastor',                  city='Purcellville',  since=2016, ask=['Community outreach','Public speaking'], bday='09/11', sigma='04/02/1994', init='Sample Chapter, Sample University', email='socialaction@example.org', phone=''),
+ dict(id=7,  name='Bro. Sample Grant',   office='',                           committees=['Membership'],                   work='Real estate agent',          city='Ashburn',       since=2020, ask=['Home buying','Investment property'], bday='12/18', sigma='11/14/2020', init='Rho Kappa Sigma Alumni Chapter', email='grant@example.org', phone='555-0104'),
+ dict(id=8,  name='Bro. Sample Harris',  office='',                           committees=['Bigger and Better Business'],   work='Restaurant owner',           city='Leesburg',      since=2021, ask=['Starting a business','Catering'], bday='02/05', sigma='04/10/2021', init='Rho Kappa Sigma Alumni Chapter', email='harris@example.org', phone=''),
+ dict(id=9,  name='Bro. Sample Irving',  office='',                           committees=['Scholarship','Education'],      work='Nurse practitioner',         city='Sterling',      since=2017, ask=['Health careers','Wellness'], bday='08/27', sigma='03/21/2009', init='Alpha Chapter, Howard University', email='irving@example.org', phone='555-0105'),
+ dict(id=10, name='Bro. Sample Jenkins', office='',                           committees=['Technology'],                   work='Cybersecurity analyst',      city='Herndon',       since=2022, ask=['Security clearances','Certifications'], bday='10/03', sigma='11/12/2022', init='Rho Kappa Sigma Alumni Chapter', email='jenkins@example.org', phone=''),
+ dict(id=11, name='Bro. Sample King',    office='',                           committees=['Sigma Beta Club'],              work='Middle school teacher',      city='Lansdowne',     since=2019, ask=['Youth mentoring','Coaching'], bday='06/15', sigma='12/07/2013', init='Sample Chapter, Sample University', email='king@example.org', phone='555-0106'),
+ dict(id=12, name='Bro. Sample Lewis',   office='',                           committees=['Social Action','Membership'],   work='Financial advisor',          city='Ashburn',       since=2018, ask=['Retirement planning','Insurance'], bday='04/20', sigma='04/15/2018', init='Rho Kappa Sigma Alumni Chapter', email='lewis@example.org', phone=''),
 ]
 FILTERS = ['Officers', 'Technology', 'Education', 'Sigma Beta Club', 'Bigger and Better Business', 'Social Action', 'Scholarship', 'Membership']
 def initials(n): parts = n.replace('Bro. ', '').split(); return (parts[-1][0] + parts[0][0]) if len(parts) > 1 else n[:2]
@@ -788,6 +807,7 @@ def build():
             top = main.find(True, recursive=False)
             if top and 'border-bottom' in (top.get('style') or ''): add(top, 'app-top')
         if name == 'MembersDirectory': app_directory_cards(soup, root)
+        if name == 'MembersProfile': app_profile_details(root)
         side_rule(root); side_exit(root)
         if main:
             t2 = main.find(class_='app-top')
