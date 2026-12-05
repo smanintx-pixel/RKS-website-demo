@@ -221,7 +221,7 @@ def page(title, css, body, extra_script='', desc=DESC, body_class=''):
             '<title>%s</title>\n<meta name="description" content="%s">\n'
             '<meta name="robots" content="noindex">\n'
             '<link rel="icon" type="image/png" href="%s">\n'
-            '<style>%s</style>\n<link rel="stylesheet" href="site.css">\n</head>\n<body%s>\n%s\n'
+            '<style>%s</style>\n<link rel="stylesheet" href="site.css">\n</head>\n<body%s>\n<a class="skip" href="#main">Skip to content</a>\n%s\n'
             '<script src="site.js"></script>\n%s</body>\n</html>\n') % (
                 title, desc, ASSET['3f8f7c7bf20d8008f75477e1fdc6fe8c'], css.strip(),
                 ' class="%s"' % body_class if body_class else '', body, extra_script)
@@ -269,6 +269,41 @@ def do_footer(root):
         for o in old[:-1]: o.extract()
     else:
         root.append(new)
+
+
+def wrap_main(soup, root):
+    kids = [c for c in root.find_all(True, recursive=False)]
+    head = root.find('header', recursive=False)
+    foot = root.find('footer', recursive=False)
+    if not head: return
+    start = kids.index(head) + 1
+    end = kids.index(foot) if foot in kids else len(kids)
+    body = kids[start:end]
+    if not body: return
+    main = soup.new_tag('main', id='main', tabindex='-1')
+    main['style'] = 'display:flex;flex-direction:column;outline:none'
+    body[0].insert_before(main)
+    for k in body: main.append(k.extract())
+
+def tap_targets(root, scope):
+    for a in scope.find_all(['a', 'button']):
+        st = a.get('style') or ''
+        txt = a.get_text(' ', strip=True)
+        if 'padding' in st or a.find_parent(['p', 'li', 'nav', 'footer', 'header']) or not txt or len(txt) > 32: continue
+        if a.find(['img', 'div']): continue
+        add(a, 'tap')
+
+def lazy_media(root):
+    first = root.find(['section'])
+    for img in root.find_all('img'):
+        if img.find_parent('header') or (first and img.find_parent('section') is first): continue
+        img['loading'] = 'lazy'; img['decoding'] = 'async'
+    for d in root.find_all(style=re.compile(r"background-image:\s*url\('/_blob/")):
+        if first and (d is first or d.find_parent('section') is first): continue
+        if d.find_parent(attrs={'data-slides': True}) or d.get('data-slides') is not None: continue
+        m = re.search(r"background-image:\s*url\('(/_blob/[0-9a-f]{32})'\);?", d['style'])
+        d['data-bg'] = m.group(1)
+        d['style'] = d['style'].replace(m.group(0), '')
 
 # ------------------------------------------------------------------ page-specific
 def officers(soup, root, script):
@@ -433,6 +468,7 @@ def build():
         if name == 'Gallery': gallery(soup, root)
         if name == 'Directory': directory(soup, root)
         tag_responsive(root); do_reveal(root); tag_counts(root); add(root, 'page')
+        lazy_media(root); wrap_main(soup, root); tap_targets(root, root.find('main') or root)
         extra = ''
         if name in ('Contact', 'Donate'):
             tpls = split_mounts(root)
@@ -445,12 +481,17 @@ def build():
     note = root.find(attrs={'role': 'note'});
     if note: note.extract()
     signin(soup, root); tag_responsive(root, True)
+    if not root.find('main'):
+        inner = root.find(attrs={'data-signin': 'ask'}).parent
+        inner.name = 'main'; inner['id'] = 'main'
     open(os.path.join(DIST, 'member-login.html'), 'w', encoding='utf-8').write(fix_urls(page(title, css, str(root))))
     # app screens
     for name in APP:
         soup, root, css, title, script = load(name)
         for note in root.find_all(attrs={'role': 'note'}): note.extract()
         if name == 'MembersCommitteesBrowse': committees_browse(soup, root)
+        am = root.find('main')
+        if am: am['id'] = 'main'; am['tabindex'] = '-1'; tap_targets(root, am)
         tag_responsive(root, True); add(root, 'app')
         main = root.find('main', recursive=False)
         if main:
@@ -464,6 +505,13 @@ def build():
             nav = mroot.find('nav', attrs={'aria-label': 'Tabs'})
             if nav: nav.extract()
             add(mroot, 'm-only', 'app-m'); add(root, 'd-only')
+            if not mroot.find('h1'):
+                dh = root.find('h1')
+                h = msoup.new_tag('h1'); add(h, 'sr-only'); h.string = dh.get_text(' ', strip=True) if dh else 'Chapter app'
+                mroot.insert(0, h)
+            mm = mroot.find('main') or mroot
+            mm['id'] = 'main-m'
+            tap_targets(mroot, mroot)
             body = str(root) + str(mroot)
         else:
             body = str(root)

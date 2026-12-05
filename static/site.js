@@ -394,6 +394,23 @@
     paint();
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); }
+
+  /* ---- images below the fold load when they come near the screen ---- */
+  function lazyBg() {
+    var els = $$('[data-bg]'); if (!els.length) return;
+    function show(el) { el.style.backgroundImage = "url('" + el.getAttribute('data-bg') + "')"; el.removeAttribute('data-bg'); }
+    if (!('IntersectionObserver' in window)) { els.forEach(show); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }); }, { rootMargin: '600px 0px' });
+    els.forEach(function (el) { io.observe(el); });
+  }
+
+  function skipTarget() {
+    var k = $('.skip'); if (!k) return;
+    k.addEventListener('click', function (e) {
+      var t = [$('#main'), $('#main-m')].filter(function (x) { return x && x.offsetParent !== null; })[0];
+      if (t) { e.preventDefault(); if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus(); t.scrollIntoView(); }
+    });
+  }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();
