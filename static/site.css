@@ -208,3 +208,16 @@ a,button{-webkit-tap-highlight-color:transparent}
   .dir-row>:nth-child(3){font-size:13px;color:#3a3a3a;overflow-wrap:anywhere}
   .dir-row>:nth-child(4){font-size:13px;color:#3a3a3a;text-align:right}
 }
+
+/* ---------- chapter app between phone and laptop widths ---------- */
+@media (min-width:821px) and (max-width:1180px){
+  .app>aside{flex-basis:216px !important}
+  .app-split{flex-direction:column !important;align-items:stretch !important}
+  .app-side{flex:0 0 auto !important;width:100% !important}
+  .is-app .gc3{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .is-app .gc4:not(.dir-head):not(.dir-row){grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+@media (max-width:820px){
+  .app-split{flex-direction:column !important;align-items:stretch !important}
+  .app-side{flex:0 0 auto !important;width:100% !important}
+}

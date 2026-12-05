@@ -105,7 +105,11 @@ def tag_responsive(root, is_app=False):
         if s.get('grid-column'): add(el, 'gspan')
         if is_app and s.get('display') == 'flex':
             kids = el.find_all(True, recursive=False)
-            if len(kids) >= 3 and all('999px' in (k.get('style') or '') for k in kids): add(el, 'chiprow')
+            if len(kids) >= 2 and all('999px' in (k.get('style') or '') for k in kids) and not el.find(['h1','h2','h3']): add(el, 'chiprow')
+            side = [k for k in kids if k.name == 'aside']
+            if el.name != 'div' or not side: pass
+            else:
+                add(el, 'app-split'); [add(k, 'app-side') for k in side]
         if s.get('column-count') == '4': add(el, 'cc4')
         pad = s.get('padding')
         if pad:
