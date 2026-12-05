@@ -33,7 +33,7 @@ a,button{-webkit-tap-highlight-color:transparent}
 .js .rv.in{opacity:1;transform:none}
 .card{transition:transform .2s ease,box-shadow .2s ease}
 @media (hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(22,79,144,.14)}}
-.slide{transition:opacity .35s ease}
+.slide{transition:opacity .35s ease;background-size:contain !important;background-repeat:no-repeat !important;background-position:center !important;background-color:#f4f5f5 !important}
 .slide.out{opacity:0}
 .gal-item{cursor:zoom-in}
 @media (prefers-reduced-motion:reduce){
