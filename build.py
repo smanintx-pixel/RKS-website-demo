@@ -499,6 +499,50 @@ ICO = {
 }
 def svg(k, size=22, sw=2):
     return '<svg aria-hidden="true" width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % (size, size, sw, ICO[k])
+PRINCIPLES = ['Time Value', 'Best Performance of Duty', 'Perseverance', 'The Worth of Example', 'The Virtue of Patience', 'Talent Expression',
+              'Economic Wisdom', 'The Value of Character', 'Kindly Attitudes', 'Pleasure in Work', 'The Worth of an Organization', 'The Dignity of Simplicity']
+RULE_ICON = '<path d="M3 8h18v8H3z"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/>'
+def rule_strip():
+    ticks = ''.join('<i></i>' for _ in PRINCIPLES)
+    return ('<a class="rule-strip" href="app-12-inch-rule.html" data-rule="%s">'
+            '<span class="rule-ticks" aria-hidden="true">%s</span>'
+            '<span class="rule-txt"><span class="rule-k">The 12 Inch Rule, inch <span data-rule-n>1</span> of 12</span>'
+            '<strong data-rule-name>%s</strong></span>'
+            '<span class="rule-all">See all 12</span></a>') % (esc(json.dumps(PRINCIPLES)).replace('"', '&quot;'), ticks, PRINCIPLES[0])
+
+def side_rule(root, active=False):
+    """Add The 12 Inch Rule to the desktop sidebar of an app screen."""
+    for aside in root.find_all('aside'):
+        links = [a for a in aside.find_all('a', recursive=False) if a.find('svg')]
+        if not links or aside.find(attrs={'data-rule-link': True}): continue
+        ref = next((a for a in links if a.get_text(strip=True).startswith('Directory')), links[-1])
+        st = 'display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:600;'
+        st += 'background:var(--rks-blue);color:var(--rks-white)' if active else 'color:var(--rks-ink)'
+        a = BeautifulSoup('<a data-rule-link href="app-12-inch-rule.html" style="%s"%s><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</svg><span>The 12 Inch Rule</span></a>'
+                          % (st, ' aria-current="page"' if active else '', '#FFFFFF' if active else '#3a3a3a', RULE_ICON), 'html.parser')
+        if active:
+            for o in links:
+                if 'background:var(--rks-blue)' in (o.get('style') or '') or 'background:#164f90' in (o.get('style') or '').lower():
+                    o['style'] = re.sub(r'background:[^;]+;?', '', o['style']).replace('color:var(--rks-white)', 'color:var(--rks-ink)').replace('color:#FFFFFF', 'color:var(--rks-ink)')
+                    if o.get('aria-current'): del o['aria-current']
+                    sv = o.find('svg')
+                    if sv: sv['stroke'] = '#3a3a3a'
+        ref.insert_after(a)
+
+def app_rule_page():
+    soup, root, css, title, script = load('MembersDirectory')
+    for note in root.find_all(attrs={'role': 'note'}): note.extract()
+    tag_responsive(root, True); add(root, 'app'); side_rule(root, True)
+    main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
+    for k in list(main.find_all(True, recursive=False)): k.decompose()
+    rows = ''.join('<li><span class="inch-n">%d</span><span class="inch-name">%s</span><span class="inch-today" hidden>Today</span></li>' % (i + 1, esc(n)) for i, n in enumerate(PRINCIPLES))
+    main.append(BeautifulSoup('<div class="rule-page"><a class="bro-back" href="MembersDashboard.dc.html">'
+        '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Home</a>'
+        '<header class="rule-hero"><h1>The 12 Inch Rule</h1><p>The 12 principles, one for each inch.</p></header>'
+        '<ol class="inches" data-inches>%s</ol></div>' % rows, 'html.parser'))
+    tabs = tabs_html('Home'); add(tabs, 'app-tabs', 'm-only')
+    return final_html(fix_urls(page('The 12 Inch Rule, Rho Kappa Sigma chapter app', css, str(root) + str(tabs), body_class='is-app')))
+
 def welcome_html(feed_id, hid):
     tiles = [
         ('t-updates', '#' + feed_id, '3', 'new chapter updates', 'updates', ''),
@@ -512,7 +556,7 @@ def welcome_html(feed_id, hid):
             '<span class="welcome-badge">%s Financial for 2026</span>'
             '<p class="welcome-lead">Your private home for Rho Kappa Sigma: chapter updates, your committees, the Brother directory and your dues, in one place.</p>'
             '<a class="welcome-cta" href="#%s">Read the 3 new updates</a>'
-            '</div><nav class="tiles" aria-label="At a glance">%s</nav></section>') % (hid, hid, svg('check', 16, 2.6), feed_id, t)
+            '</div>%s<nav class="tiles" aria-label="At a glance">%s</nav></section>') % (hid, hid, svg('check', 16, 2.6), feed_id, rule_strip(), t)
 
 def app_welcome(soup, root, mroot):
     # desktop: after the sticky screen header
@@ -589,7 +633,7 @@ def app_directory_cards(soup, root):
 def app_brother_page():
     soup, root, css, title, script = load('MembersDirectory')
     for note in root.find_all(attrs={'role': 'note'}): note.extract()
-    tag_responsive(root, True); add(root, 'app')
+    tag_responsive(root, True); add(root, 'app'); side_rule(root)
     main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
     for k in list(main.find_all(True, recursive=False)): k.decompose()
     main.append(BeautifulSoup('<div class="bro-profile" data-brother-profile><a class="bro-back" href="MembersDirectory.dc.html">'
@@ -687,6 +731,7 @@ def build():
             top = main.find(True, recursive=False)
             if top and 'border-bottom' in (top.get('style') or ''): add(top, 'app-top')
         if name == 'MembersDirectory': app_directory_cards(soup, root)
+        side_rule(root)
         body = ''
         if name in MOBILE:
             msoup, mroot, mcss, *_ = load(MOBILE[name])
@@ -710,6 +755,7 @@ def build():
         body += str(tabs)
         open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(final_html(fix_urls(page(title, css, body, body_class='is-app'))))
     open(os.path.join(DIST, 'app-brother.html'), 'w', encoding='utf-8').write(app_brother_page())
+    open(os.path.join(DIST, 'app-12-inch-rule.html'), 'w', encoding='utf-8').write(app_rule_page())
     # netlify extras
     open(os.path.join(DIST, '_headers'), 'w').write('/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/assets/*\n  Cache-Control: public, max-age=604800\n')
     open(os.path.join(DIST, '_redirects'), 'w').write('/home /index.html 301\n/members /member-login.html 301\n/app /app-home.html 301\n')

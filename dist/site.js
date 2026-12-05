@@ -430,6 +430,24 @@
   }
 
 
+  /* ---- chapter app: The 12 Inch Rule, one principle a day ---- */
+  function inchRule() {
+    var now = new Date(), start = new Date(now.getFullYear(), 0, 0);
+    var k = Math.floor((now - start) / 86400000) % 12;
+    $$('.rule-strip').forEach(function (s) {
+      var list; try { list = JSON.parse(s.getAttribute('data-rule')); } catch (e) { return; }
+      var n = $('[data-rule-n]', s), nm = $('[data-rule-name]', s);
+      if (n) n.textContent = String(k + 1);
+      if (nm) nm.textContent = list[k];
+      var t = $$('.rule-ticks i', s)[k]; if (t) t.classList.add('on');
+    });
+    $$('[data-inches]').forEach(function (ol) {
+      var li = ol.children[k]; if (!li) return;
+      li.classList.add('on'); li.setAttribute('aria-current', 'true');
+      var b = $('.inch-today', li); if (b) b.hidden = false;
+    });
+  }
+
   /* ---- chapter app: Brother directory filters and profile ---- */
   function brothers() {
     var dataEl = $('#brothers-data'); if (!dataEl) return;
@@ -484,6 +502,6 @@
     }
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();
