@@ -133,7 +133,7 @@ a,button{-webkit-tap-highlight-color:transparent}
 
 /* ---------- wide screens: keep content at the designed width, backgrounds stay full width ---------- */
 @media (min-width:1441px){
-  .page>.px,.page>.dc-mount>.px,.page>main>.px,.page>main>.dc-mount>.px{padding-left:max(48px,calc(50% - 672px)) !important;padding-right:max(48px,calc(50% - 672px)) !important}
+  .page>.px,.page>.dc-mount>.px,.page>main>.px,.page>main>.dc-mount>.px,.page .dc-mount>main>.px{padding-left:max(48px,calc(50% - 672px)) !important;padding-right:max(48px,calc(50% - 672px)) !important}
   .page>.ann{padding-left:max(0px,calc(50% - 720px)) !important;padding-right:max(48px,calc(50% - 672px)) !important}
 }
 /* ---------- desktop menu size ---------- */
@@ -626,3 +626,13 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 .give-dl dt{font-size:13px;font-weight:700;color:var(--rks-ink-3)}
 .give-dl dd{margin:0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
 @media (max-width:560px){.give-dlg{padding:20px}.give-grid,.give-dl{grid-template-columns:1fr}.give-dlg h2{font-size:30px}.give-go,.give-back{width:100%}}
+
+/* ---------- donate: tighter layout ---------- */
+.give-page .dc-mount>main>section.on-blue{padding-top:40px !important;padding-bottom:28px !important;gap:10px !important}
+.give-page .dc-mount>main>section.on-blue h1{font-size:40px !important}
+.give-page .dc-mount>main>[data-slant]{height:36px !important}
+.give-page .dc-mount>main>section.gc2{padding-top:16px !important;padding-bottom:48px !important;gap:32px !important;grid-template-columns:minmax(0,1fr) minmax(0,400px) !important}
+.give-page .dc-mount>main>section.gc2 button[type="button"]{padding-top:16px !important;padding-bottom:16px !important}
+.give-page .dc-mount>main>section.gc2 form{padding:24px !important;gap:14px !important}
+.give-page .dc-mount>main>section.gc3{padding-top:40px !important;padding-bottom:40px !important}
+@media (max-width:1000px){.give-page .dc-mount>main>section.gc2{grid-template-columns:1fr !important}}

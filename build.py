@@ -885,6 +885,7 @@ def build():
                 fld['id'] = fid; lab['for'] = fid
                 if lab.get_text(strip=True).endswith('*'): fld['required'] = ''; fld['aria-required'] = 'true'
         de_slop(root, name); tag_responsive(root); tag_counts(root); add(root, 'page')
+        if name == 'Donate': add(root, 'give-page')
         lazy_media(root); wrap_main(soup, root); tap_targets(root, root.find('main') or root)
         extra = ''
         if name in ('Contact', 'Donate'):
