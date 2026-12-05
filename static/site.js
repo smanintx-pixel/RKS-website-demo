@@ -684,7 +684,24 @@
       draw();
     }
 
-    /* the invited Brother's side, on Home */
+/* the chairperson's side, from a Brother's profile in the directory */
+    window.RKSInviteProfile = function () {
+      $$('[data-inv-profile]').forEach(function (box) {
+        var id = +box.getAttribute('data-inv-profile'), b = bro(id); if (!b || id === d.me) { box.innerHTML = ''; return; }
+        var out = get('rks-invites-out', []), mine = out.filter(function (x) { return x.id === id; })[0];
+        box.innerHTML = b.committees.indexOf(d.committee) > -1 ? '<p class="inv-state">Already on the ' + esc(d.committee) + ' Committee, which you chair.</p>'
+          : mine ? '<p class="inv-state" role="status"><strong>Invitation sent.</strong> Invited to the ' + esc(d.committee) + ' Committee on ' + esc(mine.when) + ', waiting for his answer.</p><button type="button" class="bro-btn" data-inv-prof-undo>Cancel invitation</button>'
+          : '<p class="inv-state">You chair the ' + esc(d.committee) + ' Committee.</p><button type="button" class="bro-btn primary" data-inv-prof-send>Invite ' + esc(b.name) + ' to the ' + esc(d.committee) + ' Committee</button>';
+        box.onclick = function (e) {
+          var cur = get('rks-invites-out', []);
+          if (e.target.closest('[data-inv-prof-send]')) { cur.unshift({ id: id, note: '', when: today() }); set('rks-invites-out', cur); window.RKSInviteProfile(); var u = $('[data-inv-prof-undo]', box); if (u) u.focus(); }
+          else if (e.target.closest('[data-inv-prof-undo]')) { set('rks-invites-out', cur.filter(function (x) { return x.id !== id; })); window.RKSInviteProfile(); var s2 = $('[data-inv-prof-send]', box); if (s2) s2.focus(); }
+        };
+      });
+    };
+    window.RKSInviteProfile();
+
+        /* the invited Brother's side, on Home */
     var cards = $$('[data-invite-in]');
     if (cards.length && d.incoming) {
       var from = bro(d.incoming.by), com = d.incoming.committee;
@@ -853,11 +870,12 @@
           '</div></section>' +
           factsBox + ruleBox +
           '<section class="bro-box"><h3>Ask him about</h3><div class="bro-ask">' + b.ask.map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div></section>' +
-          '<section class="bro-box"><h3>Committees</h3><div class="bro-ask">' + b.committees.map(function (a) { return '<span># ' + esc(a) + '</span>'; }).join('') + '</div></section>' +
+          '<section class="bro-box"><h3>Committees</h3><div class="bro-ask">' + b.committees.map(function (a) { return '<span># ' + esc(a) + '</span>'; }).join('') + '</div><div class="inv-prof" data-inv-profile="' + b.id + '"></div></section>' +
           '<section class="bro-box"><h3><label for="bro-note">Your private notes</label></h3><textarea id="bro-note" placeholder="What you talked about, what to follow up on. Only you can see this, on this device."></textarea><p class="bro-saved" aria-live="polite"></p></section>';
         var ta = $('#bro-note'), saved = $('.bro-saved', prof), t;
         ta.value = note;
         ta.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { try { localStorage.setItem(key, ta.value); saved.textContent = 'Saved on this device'; } catch (e) { saved.textContent = 'Could not save on this device'; } }, 400); });
+        if (window.RKSInviteProfile) window.RKSInviteProfile();
         document.title = b.name + ', Rho Kappa Sigma chapter app';
       };
       render(); window.addEventListener('hashchange', render);
