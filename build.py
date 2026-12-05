@@ -288,7 +288,7 @@ def officers(soup, root, script):
 
 def home_slides(soup, root, sec=None):
     gsoup, groot, *_ = load('Gallery')
-    photos = [{'src': ASSET[re.search(r'/_blob/([0-9a-f]{32})', i['src']).group(1)], 'alt': i.get('alt', '')} for i in groot.find_all('img') if '/_blob/' in i.get('src', '')]
+    photos = [{'src': ASSET[re.search(r'/_blob/([0-9a-f]{32})', i['src']).group(1)], 'alt': i.get('alt', '')} for i in groot.find_all('img') if '/_blob/' in i.get('src', '') and 'break-inside' in i.get('style', '')]
     sec = sec or root.find(id='gallery')
     box = sec.find('button', attrs={'aria-label': 'Previous photo'}).parent
     tiles = [d for d in box.find_all('div', recursive=False)]
@@ -426,7 +426,10 @@ def build():
         soup, root, css, title, script = load(name)
         if name == 'Officers': root = officers(soup, root, script); soup = BeautifulSoup('', 'html.parser')
         do_banner(soup, root, name, banner); do_header(soup, root, name); do_footer(root)
-        if name == 'Main': home_slides(soup, root)
+        if name == 'Main':
+            home_slides(soup, root)
+            h1 = root.find('h1')
+            if h1: add(h1, 'reveal-words')
         if name == 'Gallery': gallery(soup, root)
         if name == 'Directory': directory(soup, root)
         tag_responsive(root); do_reveal(root); tag_counts(root); add(root, 'page')

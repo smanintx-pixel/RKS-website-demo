@@ -243,3 +243,31 @@ a,button{-webkit-tap-highlight-color:transparent}
   .is-app article[style*="align-items:center;gap:16px"]>div{flex:1 1 0 !important}
   .is-app article[style*="align-items:center;gap:16px"]>a,.is-app article[style*="align-items:center;gap:16px"]>button{flex:1 1 100% !important;text-align:center;margin-left:52px}
 }
+
+/* ---------- Home: headline reveals word by word ---------- */
+.js .reveal-words .w{display:inline-block;opacity:0;transform:translateY(.35em);animation:wordin .55s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i) * 70ms + 150ms)}
+@keyframes wordin{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.js .reveal-words .w{opacity:1;transform:none;animation:none}}
+
+/* ---------- Gallery: gentle tilt on hover (mouse only) ---------- */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .gal-item{transition:transform .25s ease,box-shadow .25s ease;transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));will-change:transform}
+  .gal-item.tilting{transition:transform .08s linear,box-shadow .25s ease;box-shadow:0 14px 30px rgba(16,40,80,.22)}
+}
+
+/* ---------- Gallery: swipeable card stack on phones ---------- */
+.stack-wrap{display:none}
+@media (max-width:720px){
+  .stack-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+  [data-slides]{display:none !important}
+  [data-slides]+div{display:none !important}
+}
+.stack{position:relative;width:min(100%,340px);aspect-ratio:4/5;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.stack .card-ph{position:absolute;inset:0;border-radius:18px;background:#e3e4e2 center/cover no-repeat;box-shadow:0 10px 26px rgba(16,40,80,.18);transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .35s ease}
+.stack .card-ph.dragging{transition:none}
+.stack-cap{margin:0;font-size:15px;font-weight:700;text-align:center;min-height:2.6em;max-width:340px}
+.stack-ctl{display:flex;align-items:center;gap:14px}
+.stack-ctl button{width:44px;height:44px;border-radius:50%;border:1.5px solid #164f90;background:#FFFFFF;color:#164f90;font-size:20px;line-height:1;cursor:pointer}
+.stack-count{font-size:13px;color:#3a3a3a;min-width:60px;text-align:center}
+.stack-hint{font-size:13px;color:#3a3a3a;margin:0}
+@media (prefers-reduced-motion:reduce){.stack .card-ph{transition:none}}
