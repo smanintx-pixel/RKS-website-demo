@@ -261,7 +261,7 @@ def footer_html():
             '<p class="sf-desc">An alumni chapter of Phi Beta Sigma Fraternity, Inc., serving Loudoun County, Virginia through Brotherhood, Scholarship and Service.</p>'
             '<p class="sf-motto">Culture For Service and Service For Humanity.</p>'
             '</div>%s</div>'
-            '<div class="sf-base"><span>© 2026 Rho Kappa Sigma Alumni Chapter · Phi Beta Sigma Fraternity, Inc. · P.O. Box 377, Ashburn, VA 20146</span>'
+            '<div class="sf-base"><span>© 2026 Rho Kappa Sigma Alumni Chapter of Phi Beta Sigma Fraternity, Inc.<br>P.O. Box 377, Ashburn, VA 20146</span>'
             '<a href="Main.dc.html">Back to home</a></div>'
             '</footer>') % cols
 
@@ -337,6 +337,7 @@ def final_html(html):
     parts = re.split(r'(<script\b.*?</script>|<style\b.*?</style>|<[^>]+>)', html, flags=re.S | re.I)
     for i, part in enumerate(parts):
         if not part or part.startswith('<'): continue
+        part = re.sub(r'\s*→', '', part)
         for ch, svg in ICON.items():
             if ch in part: part = part.replace(ch, svg)
         parts[i] = part
@@ -357,6 +358,29 @@ def final_html(html):
         return "data-slides='%s'" % json.dumps(data, ensure_ascii=False).replace("'", '&#39;')
     html = re.sub(r"data-slides='([^']*)'", slides, html)
     return html
+
+
+KEEP_LABELS = {'Photo gallery'}          # asked for by the chapter
+def de_slop(root, name):
+    # 1. all-caps labels that only repeat or announce the heading below them
+    for h in root.find_all(['h1', 'h2', 'h3']):
+        p = h.find_previous_sibling()
+        if not p or p.name not in ('span', 'p', 'div') or 'uppercase' not in (p.get('style') or '').replace(' ', ''): continue
+        t = p.get_text(' ', strip=True)
+        if not t or len(t) > 70 or p.find('a') or p.find_parent(['article', 'li']) or '{{' in t: continue
+        if t in KEEP_LABELS: add(p, 'keep-caps'); continue
+        p.decompose()
+    # 2. the four-big-numbers row on Home becomes one plain sentence
+    if name == 'Main':
+        row = root.find('section', attrs={'aria-label': 'Chapter impact'})
+        if row:
+            row.clear(); del row['class']
+            row['style'] = 'padding: 8px 48px 56px; background: var(--rks-white)'
+            add(row, 'px')
+            row.append(BeautifulSoup('<p style="margin: 0; max-width: 34em; font-size: 24px; line-height: 1.45; color: var(--rks-ink)">Since our charter on April 12, 2016, the 30 Brothers of Rho Kappa Sigma have awarded $20K in scholarships and give about 1,200 hours of service to Loudoun County each year.</p>', 'html.parser'))
+    # 3. no middle-dot meta string in the header
+    for sp in root.find_all('span', class_='brand-sub'):
+        sp.string = sp.get_text().replace(' · ', ', ')
 
 # ------------------------------------------------------------------ page-specific
 def officers(soup, root, script):
@@ -441,7 +465,7 @@ def signin(soup, root):
 def committees_browse(soup, root):
     ban = root.find(string=re.compile('You joined')).find_parent('div').find_parent('div')
     ban['data-join-banner'] = ''; ban['hidden'] = ''; ban['role'] = 'status'; ban['tabindex'] = '-1'
-    st = ban.get('style', '').replace('border-color:#164f90', 'border-color:#164f90;border-left:6px solid #164f90')
+    st = ban.get('style', '').replace('border-color:#164f90', 'border-color:#164f90;background:#f4f5f5')
     ban['style'] = st
     txt = ban.find('div')
     txt.clear()
@@ -529,7 +553,7 @@ def build():
                 n += 1; fid = 'f%d' % n
                 fld['id'] = fid; lab['for'] = fid
                 if lab.get_text(strip=True).endswith('*'): fld['required'] = ''; fld['aria-required'] = 'true'
-        tag_responsive(root); do_reveal(root); tag_counts(root); add(root, 'page')
+        de_slop(root, name); tag_responsive(root); add(root, 'page')
         lazy_media(root); wrap_main(soup, root); tap_targets(root, root.find('main') or root)
         extra = ''
         if name in ('Contact', 'Donate'):
@@ -554,7 +578,7 @@ def build():
         if name == 'MembersCommitteesBrowse': committees_browse(soup, root)
         am = root.find('main')
         if am: am['id'] = 'main'; am['tabindex'] = '-1'; tap_targets(root, am)
-        tag_responsive(root, True); add(root, 'app')
+        de_slop(root, name); tag_responsive(root, True); add(root, 'app')
         main = root.find('main', recursive=False)
         if main:
             top = main.find(True, recursive=False)
