@@ -275,6 +275,7 @@
       var h = $('h2', b); if (h) { h.tabIndex = -1; h.focus(); }
     });
     if (back) back.addEventListener('click', function (e) { e.preventDefault(); b.hidden = true; a.hidden = false; if (email) email.focus(); });
+    $$('a[href="app-home.html"]', b).forEach(function (l) { l.addEventListener('click', function () { try { sessionStorage.setItem('rks-welcome', '1'); } catch (e) {} }); });
   }
 
 
@@ -413,6 +414,21 @@
       if (t) { e.preventDefault(); if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus(); t.scrollIntoView(); }
     });
   }
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); }
+
+  /* ---- chapter app Home: greeting, dues countdown, entrance after sign-in ---- */
+  function welcome() {
+    var ws = $$('.welcome'); if (!ws.length) return;
+    var h = new Date().getHours();
+    var greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    $$('[data-greet]').forEach(function (g) { g.textContent = greet; });
+    var now = new Date(), due = new Date(now.getFullYear(), 11, 31, 23, 59);
+    var days = Math.max(0, Math.ceil((due - now) / 86400000));
+    $$('[data-dues-days]').forEach(function (d) { d.textContent = String(days); d.nextElementSibling.textContent = (days === 1 ? 'day' : 'days') + ' to pay ' + (now.getFullYear() + 1) + ' chapter dues'; });
+    var fresh = false;
+    try { fresh = sessionStorage.getItem('rks-welcome') === '1'; sessionStorage.removeItem('rks-welcome'); } catch (e) {}
+    if (fresh) ws.forEach(function (w) { $$('.tile', w).forEach(function (t, k) { t.style.setProperty('--k', k); }); w.classList.add('enter'); });
+  }
+
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

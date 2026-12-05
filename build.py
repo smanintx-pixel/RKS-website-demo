@@ -489,6 +489,50 @@ def app_directory(soup, root):
         if t.startswith('Brother Committees'): add(g, 'dir-head')
         elif '@' in t or 'Not shared' in t: add(g, 'dir-row')
 
+
+ICO = {
+ 'updates': '<path d="M4 5h16v11H8l-4 4z"/>',
+ 'comm': '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14c3 0 6 1.5 6 4.5"/>',
+ 'dir': '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/>',
+ 'dues': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ 'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+}
+def svg(k, size=22, sw=2):
+    return '<svg aria-hidden="true" width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % (size, size, sw, ICO[k])
+def welcome_html(feed_id, hid):
+    tiles = [
+        ('t-updates', '#' + feed_id, '3', 'new chapter updates', 'updates', ''),
+        ('t-comm', 'MembersCommitteesBrowse.dc.html', '2', 'committees you serve on', 'comm', ''),
+        ('t-dir', 'MembersDirectory.dc.html', '30', 'Brothers in the directory', 'dir', ''),
+        ('t-dues', 'MembersDues.dc.html', '26', 'days to pay 2027 chapter dues', 'dues', ' data-dues-days'),
+    ]
+    t = ''.join('<a class="tile %s" href="%s">%s<strong%s>%s</strong><span>%s</span></a>' % (c, h, svg(ic), extra, n, lab) for c, h, n, lab, ic, extra in tiles)
+    return ('<section class="welcome" aria-labelledby="%s"><div class="welcome-hero">'
+            '<h2 id="%s" class="welcome-h"><span data-greet>Welcome back</span>, Brother Adams.</h2>'
+            '<span class="welcome-badge">%s Financial for 2026</span>'
+            '<p class="welcome-lead">Your private home for Rho Kappa Sigma: chapter updates, your committees, the Brother directory and your dues, in one place.</p>'
+            '<a class="welcome-cta" href="#%s">Read the 3 new updates</a>'
+            '</div><nav class="tiles" aria-label="At a glance">%s</nav></section>') % (hid, hid, svg('check', 16, 2.6), feed_id, t)
+
+def app_welcome(soup, root, mroot):
+    # desktop: after the sticky screen header
+    main = root.find('main')
+    top = main.find(class_='app-top') if main else None
+    art = main.find('article') if main else None
+    if top and art:
+        art.parent['id'] = 'feed'
+        h1 = top.find('h1')
+        if h1 and h1.get_text(strip=True).startswith('Welcome back'): h1.string = 'Home'
+        top.insert_after(BeautifulSoup(welcome_html('feed', 'welcome-d'), 'html.parser'))
+    # phone: after its header bar
+    if mroot is not None:
+        col = mroot.find('div')
+        head = col.find('div') if col else None
+        a2 = mroot.find('article')
+        if head and a2:
+            a2.parent['id'] = 'feed-m'
+            head.insert_after(BeautifulSoup(welcome_html('feed-m', 'welcome-m'), 'html.parser'))
+
 def tabs_html(active):
     soup, root, *_ = load('MembersHomeMobile')
     nav = root.find('nav', attrs={'aria-label': 'Tabs'})
@@ -583,6 +627,7 @@ def build():
             nav = mroot.find('nav', attrs={'aria-label': 'Tabs'})
             if nav: nav.extract()
             add(mroot, 'm-only', 'app-m'); add(root, 'd-only')
+            if name == 'MembersDashboard': app_welcome(soup, root, mroot)
             if not mroot.find('h1'):
                 dh = root.find('h1')
                 h = msoup.new_tag('h1'); add(h, 'sr-only'); h.string = dh.get_text(' ', strip=True) if dh else 'Chapter app'
