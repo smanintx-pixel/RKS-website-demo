@@ -51,6 +51,7 @@ main{padding:28px 0 56px}
   <p>A guided walk through the redesigned chapter website and the members-only chapter app. Every name, file and figure in the pictures is a sample.</p>
 </div></header>
 <nav class="rail" aria-label="Walkthrough steps"><div class="wrap">
+  <a href="#video"><b aria-hidden="true">&#9654;</b>Watch the video</a>
   <a href="#start"><b>1</b>The two parts</a>
   <a href="#public-site"><b>2</b>Public website</a>
   <a href="#sign-in"><b>3</b>Signing in</a>
@@ -61,6 +62,32 @@ main{padding:28px 0 56px}
 </div></nav>
 
 <main><div class="wrap">
+
+<style>
+.vid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:18px;align-items:start}
+.vid video{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:var(--blue-dark);display:block}
+.chapters{display:flex;flex-direction:column;gap:6px}
+.chapters button{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--white);color:var(--ink);font-weight:700;text-align:left}
+.chapters button span{font-weight:400;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.chapters button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:var(--white)}
+.chapters button[aria-pressed="true"] span{color:var(--white)}
+@media (max-width:760px){.vid{grid-template-columns:1fr}.chapters{flex-direction:row;flex-wrap:wrap}.chapters button{flex:1 1 44%}}
+</style>
+<section class="view" id="video" aria-labelledby="h-video">
+  <h2 id="h-video">Watch the two-minute walkthrough</h2>
+  <p class="lead">Press play, or tap a chapter to jump straight to it. The video has no sound; everything is on screen.</p>
+  <div class="vid">
+    <video controls playsinline preload="metadata" poster="poster.jpg" src="walkthrough.mp4" data-video></video>
+    <div class="chapters" role="group" aria-label="Chapters" data-chapters>
+      <button type="button" data-t="0">The two parts <span>0:00</span></button>
+      <button type="button" data-t="12">Public website <span>0:12</span></button>
+      <button type="button" data-t="42">Signing in <span>0:42</span></button>
+      <button type="button" data-t="55">Chapter app <span>0:55</span></button>
+      <button type="button" data-t="121">Feedback <span>2:01</span></button>
+    </div>
+  </div>
+  <div class="next"><a class="btn" href="#start">Go through it step by step</a><a class="btn ghost" href="https://stunning-faloodeh-844955.netlify.app">Open the test site</a></div>
+</section>
 
 <style>
 .parts{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch}
@@ -327,6 +354,15 @@ main{padding:28px 0 56px}
     }
     btns.forEach(function (b) { b.addEventListener('click', function () { show(+b.getAttribute('data-k')); }); });
     show(0);
+  })();
+
+  (function () {
+    var v = document.querySelector('[data-video]'), box = document.querySelector('[data-chapters]'); if (!v || !box) return;
+    var btns = [].slice.call(box.querySelectorAll('button'));
+    function mark() { var t = v.currentTime, k = 0; btns.forEach(function (b, n) { if (t >= +b.getAttribute('data-t') - 0.05) k = n; }); btns.forEach(function (b, n) { b.setAttribute('aria-pressed', n === k ? 'true' : 'false'); }); }
+    btns.forEach(function (b) { b.addEventListener('click', function () { v.currentTime = +b.getAttribute('data-t'); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); mark(); }); });
+    v.addEventListener('timeupdate', mark); v.addEventListener('seeked', mark); mark();
+    window.addEventListener('hashchange', function () { if (location.hash !== '#video') v.pause(); });
   })();
 
   var views = document.querySelectorAll('.view'), links = document.querySelectorAll('.rail a');
