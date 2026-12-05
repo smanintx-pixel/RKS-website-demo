@@ -565,6 +565,101 @@ def roster_birthday(root):
     for x in root.find_all('span'):
         if x.string and x.string.strip().startswith('Birth date, home address'): x.string = 'Birth year, home address, and every other column.'
 
+# ---- documents, committee files and sensitive records access (demo data)
+OFFICERS = [1, 2, 3, 4]            # elected officers among the sample Brothers
+DOC_FOLDERS = ['Governing documents', 'Agendas', 'Minutes', 'Reports', 'Forms', 'Planning', '# Technology', '# Sigma Beta Club', 'Board only']
+DOCS = [
+ dict(name='Chapter meeting agenda, January 2027', folder='Agendas', by='Secretary', updated='January 5, 2027', kind='Doc', new=1),
+ dict(name='Chapter meeting minutes, December 2026', folder='Minutes', by='Secretary', updated='December 28, 2026', kind='Doc', new=1),
+ dict(name='Treasurer\u2019s report, December 2026', folder='Reports', by='Treasurer', updated='December 21, 2026', kind='Sheet'),
+ dict(name='Technology Committee report, December 2026', folder='# Technology', by='Bro. Sample Evans', updated='December 14, 2026', kind='Doc'),
+ dict(name='Chapter app rollout plan', folder='# Technology', by='Bro. Sample Jenkins', updated='December 10, 2026', kind='Doc'),
+ dict(name='Website photo checklist', folder='# Technology', by='Bro. Sample Evans', updated='November 30, 2026', kind='Sheet'),
+ dict(name='Sigma Beta Club mentor schedule, spring 2027', folder='# Sigma Beta Club', by='Bro. Sample King', updated='December 9, 2026', kind='Sheet'),
+ dict(name='Sigma Beta Club permission form', folder='# Sigma Beta Club', by='Bro. Sample Foster', updated='November 18, 2026', kind='PDF'),
+ dict(name='Chapter calendar, 2026\u20132027', folder='Planning', by='1st Vice President', updated='December 12, 2026', kind='Sheet', pinned=1),
+ dict(name='Committee report template', folder='Forms', by='Secretary', updated='December 7, 2026', kind='Doc', pinned=1),
+ dict(name='Reimbursement request form', folder='Forms', by='Treasurer', updated='November 30, 2026', kind='PDF'),
+ dict(name='Chapter bylaws', folder='Governing documents', by='Secretary', updated='November 23, 2026', kind='PDF', pinned=1),
+ dict(name='Executive Board minutes, December 2026', folder='Board only', by='Secretary', updated='December 19, 2026', kind='Doc'),
+ dict(name='Dues status by Brother, 2027', folder='Board only', by='Treasurer', updated='December 28, 2026', kind='Sheet'),
+ dict(name='Chapter ledger, 2026', folder='Board only', by='Treasurer', updated='December 21, 2026', kind='Sheet'),
+ dict(name='Member roster from BluPrint, December 2026', folder='Board only', by='Secretary', updated='December 28, 2026', kind='Sheet'),
+]
+DESIGNEES = [dict(id=12, by=4, when='November 18, 2026')]
+ACCESS_LOG = [dict(text='Bro. Sample Davis (Treasurer) designated Bro. Sample Lewis', when='November 18, 2026'),
+              dict(text='Bro. Sample Carter (Secretary) removed Bro. Sample Grant', when='October 2, 2026')]
+LOCK = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+def docs_data():
+    return ('<script type="application/json" id="brothers-data">%s</script><script type="application/json" id="docs-data">%s</script>'
+            % (json.dumps(BROTHERS), json.dumps(dict(folders=DOC_FOLDERS, docs=DOCS, officers=OFFICERS, designees=DESIGNEES, log=ACCESS_LOG, me=1))))
+
+def app_documents(root):
+    main = root.find('main'); top = main.find(class_='app-top')
+    for k in list(main.find_all(True, recursive=False)):
+        if k is not top: k.decompose()
+    for d in top.find_all('div'):
+        if d.get_text(strip=True) == 'Search documents': d.decompose(); break
+    sub = top.find('h1').find_next_sibling('span')
+    if sub: sub.string = 'Chapter records, open to financial Brothers'
+    fopts = ''.join('<option>%s</option>' % esc(f) for f in DOC_FOLDERS)
+    main.append(BeautifulSoup(
+        '<div class="docs" data-docs>'
+        '<p class="docs-ctx" hidden><a class="bro-back" href="MembersCommittees.dc.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span data-ctx-name>Committee</span></a></p>'
+        '<label class="bro-search"><span class="sr-only">Search documents</span><input type="search" placeholder="Search documents" autocomplete="off"></label>'
+        '<div class="doc-chips chiprow" role="group" aria-label="Folders"></div>'
+        '<p class="doc-count" aria-live="polite"></p>'
+        '<ul class="doc-list"></ul>'
+        '<p class="doc-empty" hidden>No documents match. Try another folder or a shorter search.</p>'
+        '<div class="doc-side">'
+        '<section class="doc-box doc-board" data-board-box><h2>' + LOCK + ' Board only</h2><p data-board-text></p><p class="doc-box-acts"><a class="bro-btn" data-manage href="app-records-access.html">Manage access</a><button type="button" class="doc-link" data-view-as></button></p></section>'
+        '<section class="doc-box" data-add-box><h2>Add a document</h2><p>Officers and committee chairs can add documents and choose the folder. Files are kept in the chapter\u2019s Google Workspace.</p>'
+        '<button type="button" class="bro-btn primary" data-add-open aria-expanded="false" aria-controls="doc-add">Add a document</button>'
+        '<form class="doc-add" id="doc-add" hidden novalidate><label for="da-name">Document name</label><input id="da-name" maxlength="80" autocomplete="off" required>'
+        '<label for="da-folder">Folder</label><select id="da-folder">%s</select><p class="recog-err" role="alert" hidden></p>'
+        '<div class="recog-acts"><button type="submit" class="bro-btn primary">Add to folder</button><button type="button" class="bro-btn" data-add-cancel>Cancel</button></div></form>'
+        '<p class="doc-added" role="status"></p></section>'
+        '<section class="doc-box"><h2>From the Fraternity</h2><p>National forms, logos and brand standards are kept on BluPrint.</p><a class="bro-btn" href="https://phibetasigma1914.org/the-bluprint/">Open BluPrint</a></section>'
+        '</div>'
+        '<dialog class="doc-dlg" aria-labelledby="dd-h"><h2 id="dd-h"></h2><dl class="doc-meta"></dl><p class="doc-dlg-note">Opens from the chapter\u2019s Google Workspace, for signed-in financial Brothers only.</p>'
+        '<p class="doc-dlg-status" role="status"></p><div class="recog-acts"><button type="button" class="bro-btn primary" data-doc-open>Open file</button><button type="button" class="bro-btn" data-doc-close>Close</button></div></dialog>'
+        '</div>' % fopts, 'html.parser'))
+    root.append(BeautifulSoup(docs_data(), 'html.parser'))
+
+def files_tab(root):
+    """Committee page: the Files tab opens that committee's folder in Documents."""
+    for sp in root.find_all('span'):
+        if sp.get_text(strip=True) == 'Files' and '999px' in (sp.get('style') or ''):
+            sp.name = 'a'; sp['href'] = 'app-documents.html#technology'; sp['style'] += ';text-decoration:none'
+
+def app_access_page():
+    soup, root, css, title, script = load('MembersDirectory')
+    for note in root.find_all(attrs={'role': 'note'}): note.extract()
+    tag_responsive(root, True); add(root, 'app'); side_rule(root); side_exit(root)
+    for a in root.find_all('a', attrs={'aria-current': 'page'}): del a['aria-current']
+    for aside in root.find_all('aside'):
+        for o in aside.find_all('a', recursive=False):
+            if 'background:var(--rks-blue)' in (o.get('style') or '') or 'background:#164f90' in (o.get('style') or '').lower():
+                o['style'] = re.sub(r'background:[^;]+;?', '', o['style']).replace('color:var(--rks-white)', 'color:var(--rks-ink)').replace('color:#FFFFFF', 'color:var(--rks-ink)')
+                sv = o.find('svg')
+                if sv: sv['stroke'] = '#3a3a3a'
+    main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
+    for k in list(main.find_all(True, recursive=False)): k.decompose()
+    main.append(BeautifulSoup(
+        '<div class="rule-page acc-page" data-access>' + acct_html('m-only acct-float') +
+        '<a class="bro-back" href="app-documents.html#board"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Documents</a>'
+        '<header class="acc-head"><h1>Sensitive records access</h1><p>Board only documents can be opened by the elected officers, and by any financial Brother an elected officer designates.</p></header>'
+        '<p class="recog-ok" role="status" hidden></p>'
+        '<section class="doc-box"><h2>Elected officers</h2><p>Access comes with the office and ends when the term does.</p><ul class="acc-list" data-officers></ul></section>'
+        '<section class="doc-box"><h2>Designees</h2><p>A designation ends when the officer who made it leaves office, or when the designee is no longer financial.</p><ul class="acc-list" data-designees></ul>'
+        '<p class="acc-none" hidden>No designees right now.</p>'
+        '<form class="acc-add" novalidate><label for="acc-bro">Designate a Brother</label><div class="acc-row"><select id="acc-bro"><option value="">Choose a financial Brother</option></select><button type="submit" class="bro-btn primary">Give access</button></div><p class="recog-err" role="alert" hidden></p></form></section>'
+        '<section class="doc-box"><h2>Access log</h2><p>Every change is recorded with who made it and when.</p><ul class="acc-log" data-log></ul></section>'
+        '</div>', 'html.parser'))
+    root.append(BeautifulSoup(docs_data(), 'html.parser'))
+    tabs = tabs_html(''); add(tabs, 'app-tabs', 'm-only')
+    return final_html(fix_urls(page('Sensitive records access, Rho Kappa Sigma chapter app', css, str(root) + str(tabs), body_class='is-app')))
+
 def side_exit(root):
     """Sidebar: a labeled way back to the public site, and a sign out that works."""
     for aside in root.find_all('aside'):
@@ -821,6 +916,8 @@ def build():
             if top and 'border-bottom' in (top.get('style') or ''): add(top, 'app-top')
         if name == 'MembersDirectory': app_directory_cards(soup, root)
         if name == 'MembersProfile': app_profile_details(root)
+        if name == 'MembersDocuments': app_documents(root)
+        if name == 'MembersCommittees': files_tab(root)
         if name == 'MembersAdminRoster': roster_birthday(root)
         side_rule(root); side_exit(root)
         if main:
@@ -834,6 +931,7 @@ def build():
             if nav: nav.extract()
             add(mroot, 'm-only', 'app-m'); add(root, 'd-only')
             if name == 'MembersDashboard': app_welcome(soup, root, mroot)
+            if name == 'MembersCommittees': files_tab(mroot)
             mcol = mroot.find('div'); mhead = mcol.find('div') if mcol else None
             mav = next((x for x in (mhead.find_all('span') if mhead else []) if x.get_text(strip=True) == 'BR'), None)
             if mav: mav.replace_with(BeautifulSoup(acct_html(), 'html.parser'))
@@ -853,6 +951,7 @@ def build():
         open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(final_html(fix_urls(page(title, css, body, body_class='is-app'))))
     open(os.path.join(DIST, 'app-brother.html'), 'w', encoding='utf-8').write(app_brother_page())
     open(os.path.join(DIST, 'app-12-inch-rule.html'), 'w', encoding='utf-8').write(app_rule_page())
+    open(os.path.join(DIST, 'app-records-access.html'), 'w', encoding='utf-8').write(app_access_page())
     # netlify extras
     open(os.path.join(DIST, '_headers'), 'w').write('/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/assets/*\n  Cache-Control: public, max-age=604800\n')
     open(os.path.join(DIST, '_redirects'), 'w').write('/home /index.html 301\n/members /member-login.html 301\n/app /app-home.html 301\n')

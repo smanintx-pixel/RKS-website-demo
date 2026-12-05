@@ -110,8 +110,8 @@ header{position:sticky;top:0;z-index:50}
 <input style="width: 18px; height: 18px; margin-top: 1px" type="checkbox"/>
 <span>List my name as a supporter on the chapter website</span>
 </label>
-<button data-on-click="{{give}}" style="padding: 15px 20px; border-radius: 8px; border: 0; background: var(--rks-blue); color: var(--rks-white); font-weight: 700; font-size: 17px; cursor: pointer; font-family: inherit; min-height: 52px" type="button">Give {{summary}}</button>
-<span style="font-size: 12px; line-height: 1.5; color: var(--rks-ink-3)">Secure checkout. You will receive a receipt by email. [Treasurer to supply exact tax status and EIN wording]</span>
+<button data-on-click="{{give}}" style="padding: 15px 20px; border-radius: 8px; border: 0; background: var(--rks-blue); color: var(--rks-white); font-weight: 700; font-size: 17px; cursor: pointer; font-family: inherit; min-height: 52px" type="button">Continue with {{summary}}</button>
+<span style="font-size: 12px; line-height: 1.5; color: var(--rks-ink-3)">Next you will enter your contact details. Your card is entered on Stripe’s secure payment page. The chapter never sees or stores your card number.</span>
 </sc-if>
 <sc-if value="{{done}}">
 <div style="display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 10px; background: var(--rks-pale); color: var(--rks-blue)">
@@ -171,7 +171,14 @@ header{position:sticky;top:0;z-index:50}
       summary: '$' + st.amount + (once ? '' : ' / month'),
       notDone: !st.done,
       done: st.done,
-      give: () => this.setState({ done: true }),
+      give: () => {
+        const el = document.getElementById('custom'), ded = document.getElementById('ded');
+        const typed = el ? parseFloat(String(el.value).replace(/[$,\s]/g, '')) : NaN;
+        const amount = typed > 0 ? Math.round(typed * 100) / 100 : st.amount;
+        const finish = () => this.setState({ amount: amount, done: true });
+        if (window.RKSGive) window.RKSGive({ fund: selected.name, amount: amount, monthly: !once, dedication: ded ? ded.value.trim() : '', done: finish });
+        else finish();
+      },
       reset: () => this.setState({ done: false })
     };
   }

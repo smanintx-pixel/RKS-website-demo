@@ -107,8 +107,8 @@ header{position:sticky;top:0;z-index:50}
           <span>List my name as a supporter on the chapter website</span>
         </label>
 
-        <button type="button" onClick="{{give}}" style="padding: 15px 20px; border-radius: 8px; border: 0; background: #164f90; color: #FFFFFF; font-weight: 700; font-size: 17px; cursor: pointer; font-family: inherit; min-height: 52px">Give {{summary}}</button>
-        <span style="font-size: 12px; line-height: 1.5; color: #4a4f55">Secure checkout. You will receive a receipt by email. [Treasurer to supply exact tax status and EIN wording]</span>
+        <button type="button" onClick="{{give}}" style="padding: 15px 20px; border-radius: 8px; border: 0; background: #164f90; color: #FFFFFF; font-weight: 700; font-size: 17px; cursor: pointer; font-family: inherit; min-height: 52px">Continue with {{summary}}</button>
+        <span style="font-size: 12px; line-height: 1.5; color: #4a4f55">Next you will enter your contact details. Your card is entered on Stripe’s secure payment page. The chapter never sees or stores your card number.</span>
       </sc-if>
 
       <sc-if value="{{done}}" hint-placeholder-val="{{false}}">
@@ -180,7 +180,14 @@ class Component extends DCLogic {
       summary: '$' + st.amount + (once ? '' : ' / month'),
       notDone: !st.done,
       done: st.done,
-      give: () => this.setState({ done: true }),
+      give: () => {
+        const el = document.getElementById('custom'), ded = document.getElementById('ded');
+        const typed = el ? parseFloat(String(el.value).replace(/[$,\s]/g, '')) : NaN;
+        const amount = typed > 0 ? Math.round(typed * 100) / 100 : st.amount;
+        const finish = () => this.setState({ amount: amount, done: true });
+        if (window.RKSGive) window.RKSGive({ fund: selected.name, amount: amount, monthly: !once, dedication: ded ? ded.value.trim() : '', done: finish });
+        else finish();
+      },
       reset: () => this.setState({ done: false })
     };
   }

@@ -469,6 +469,177 @@
     });
   }
 
+  /* ---- chapter app: documents, committee files and sensitive records access ---- */
+  function docStore() {
+    var el = $('#docs-data'), bel = $('#brothers-data'); if (!el || !bel) return null;
+    var d, bros; try { d = JSON.parse(el.textContent); bros = JSON.parse(bel.textContent); } catch (e) { return null; }
+    var get = function (k, fb) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? fb : v; } catch (e) { return fb; } };
+    var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+    var bro = function (id) { return bros.filter(function (x) { return x.id === id; })[0]; };
+    return {
+      d: d, bros: bros, bro: bro, get: get, set: set,
+      label: function (id) { var b = bro(id); return b ? b.name + (b.office ? ' (' + b.office + ')' : '') : 'A Brother'; },
+      designees: function () { return get('rks-designees', d.designees); },
+      log: function () { return get('rks-access-log', d.log); },
+      docs: function () { return get('rks-docs', []).concat(d.docs); },
+      viewAs: function () { return get('rks-view-as', 'officer'); }
+    };
+  }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function documents() {
+    var box = $('[data-docs]'); if (!box) return;
+    var st = docStore(); if (!st) return;
+    var input = $('.bro-search input', box), chipsEl = $('.doc-chips', box), listEl = $('.doc-list', box), count = $('.doc-count', box), empty = $('.doc-empty', box);
+    var ctx = $('.docs-ctx', box), boardBox = $('[data-board-box]', box), boardText = $('[data-board-text]', box), viewBtn = $('[data-view-as]', box), manage = $('[data-manage]', box), addBox = $('[data-add-box]', box);
+    var dlg = $('.doc-dlg', box), folder = '', shown = [];
+    var KIND = { Doc: 'Google Doc', Sheet: 'Google Sheet', PDF: 'PDF', Form: 'Form' };
+    var slug = { technology: '# Technology', 'sigma-beta-club': '# Sigma Beta Club', board: 'Board only' };
+    var canBoard = function () { return st.viewAs() === 'officer'; };
+    var lock = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    var draw = function () {
+      var board = canBoard(), all = st.docs().filter(function (x) { return board || x.folder !== 'Board only'; });
+      var folders = st.d.folders.filter(function (f) { return board || f !== 'Board only'; });
+      if (folder && folders.indexOf(folder) < 0) folder = '';
+      chipsEl.innerHTML = [''].concat(folders).map(function (f) {
+        var n = f ? all.filter(function (x) { return x.folder === f; }).length : all.length;
+        return '<button type="button" class="chip" data-f="' + esc(f) + '" aria-pressed="' + (f === folder) + '">' + (f === 'Board only' ? lock + ' ' : '') + esc(f || 'All') + ' <span class="chip-n">' + n + '</span></button>';
+      }).join('');
+      var q = (input.value || '').trim().toLowerCase();
+      shown = all.filter(function (x) { return (!folder || x.folder === folder) && (!q || (x.name + ' ' + x.folder + ' ' + x.by).toLowerCase().indexOf(q) > -1); });
+      if (!folder && !q) shown = shown.filter(function (x) { return x.pinned; }).concat(shown.filter(function (x) { return !x.pinned; }));
+      listEl.innerHTML = shown.map(function (x, i) {
+        return '<li class="doc-row' + (x.folder === 'Board only' ? ' is-board' : '') + '"><span class="doc-kind k-' + esc(x.kind) + '" aria-hidden="true">' + esc(x.kind) + '</span>' +
+          '<span class="doc-main"><button type="button" class="doc-name" data-i="' + i + '">' + esc(x.name) + '</button>' +
+          '<span class="doc-sub">' + esc(x.folder.replace('# ', '')) + ', added by ' + esc(x.by) + ', updated ' + esc(x.updated) + '</span></span>' +
+          '<span class="doc-tags">' + (x.pinned ? '<span class="doc-tag">Pinned</span>' : '') + (x.new ? '<span class="doc-tag new">New</span>' : '') + (x.folder === 'Board only' ? '<span class="doc-tag board">' + lock + ' Board only</span>' : '') + '</span></li>';
+      }).join('');
+      count.textContent = shown.length + (shown.length === 1 ? ' document' : ' documents') + (folder ? ' in ' + folder.replace('# ', '') : '') + (q ? ' matching “' + input.value.trim() + '”' : '');
+      empty.hidden = shown.length > 0;
+      var isCom = folder.indexOf('# ') === 0;
+      ctx.hidden = !isCom; if (isCom) $('[data-ctx-name]', ctx).textContent = folder.slice(2) + ' Committee';
+      var h1 = $('.app-top h1'); if (h1) h1.textContent = isCom ? folder.slice(2) + ' Committee files' : 'Documents';
+      boardText.textContent = board ? 'You can open these because you are an elected officer. Other Brothers do not see this folder or anything in it.'
+        : 'Some chapter records are kept for the elected officers and the Brothers they designate. They are not shown in your list.';
+      manage.hidden = !board; addBox.hidden = !board;
+      viewBtn.textContent = board ? 'See this screen as a Brother without board access' : 'Back to the elected officer view';
+      var on = $('.chip[aria-pressed="true"]', chipsEl); if (on && chipsEl.scrollWidth > chipsEl.clientWidth) chipsEl.scrollLeft = Math.max(0, on.offsetLeft - chipsEl.offsetLeft - 16);
+    };
+    chipsEl.addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; folder = b.getAttribute('data-f'); draw(); var again = $$('.chip', chipsEl).filter(function (c) { return c.getAttribute('data-f') === folder; })[0]; if (again) again.focus(); });
+    input.addEventListener('input', draw);
+    viewBtn.addEventListener('click', function () { st.set('rks-view-as', canBoard() ? 'brother' : 'officer'); draw(); viewBtn.focus(); });
+    listEl.addEventListener('click', function (e) {
+      var b = e.target.closest('.doc-name'); if (!b) return; var x = shown[+b.getAttribute('data-i')]; if (!x) return;
+      $('#dd-h').textContent = x.name;
+      $('.doc-meta', dlg).innerHTML = [['Folder', x.folder.replace('# ', '')], ['Type', KIND[x.kind] || x.kind], ['Added by', x.by], ['Updated', x.updated], ['Who can open it', x.folder === 'Board only' ? 'Elected officers and their designees' : 'Financial Brothers']]
+        .map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
+      $('.doc-dlg-status', dlg).textContent = '';
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    });
+    $('[data-doc-close]', dlg).addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
+    $('[data-doc-open]', dlg).addEventListener('click', function () { $('.doc-dlg-status', dlg).textContent = 'The file store is not connected in this demo, so there is nothing to open yet.'; });
+    var form = $('.doc-add', box), openBtn = $('[data-add-open]', box), nm = $('#da-name'), fo = $('#da-folder'), err = $('.recog-err', form), added = $('.doc-added', box);
+    var showForm = function (on) { form.hidden = !on; openBtn.hidden = on; openBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { added.textContent = ''; if (folder) fo.value = folder; nm.focus(); } };
+    openBtn.addEventListener('click', function () { showForm(true); });
+    $('[data-add-cancel]', form).addEventListener('click', function () { showForm(false); openBtn.focus(); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!nm.value.trim()) { err.textContent = 'Give the document a name.'; err.hidden = false; nm.focus(); return; }
+      err.hidden = true;
+      var mine = st.get('rks-docs', []); mine.unshift({ name: nm.value.trim(), folder: fo.value, by: 'Bro. Sample Adams', updated: 'Today', kind: 'Doc', new: 1 });
+      var kept = st.set('rks-docs', mine);
+      added.textContent = '“' + nm.value.trim() + '” was added to ' + fo.value.replace('# ', '') + '.' + (kept ? '' : ' It could not be saved on this device.');
+      form.reset(); showForm(false); draw();
+    });
+    var fromHash = function () { var k = (location.hash || '').slice(1); if (slug[k]) { folder = slug[k]; draw(); } };
+    draw(); fromHash(); window.addEventListener('hashchange', fromHash);
+  }
+  function recordsAccess() {
+    var page = $('[data-access]'); if (!page) return;
+    var st = docStore(); if (!st) return;
+    var offEl = $('[data-officers]', page), desEl = $('[data-designees]', page), logEl = $('[data-log]', page), none = $('.acc-none', page), sel = $('#acc-bro'), form = $('.acc-add', page), err = $('.recog-err', form), ok = $('.recog-ok', page);
+    var today = function () { return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
+    var draw = function () {
+      var des = st.designees(), ids = des.map(function (x) { return x.id; });
+      offEl.innerHTML = st.d.officers.map(function (id) { var b = st.bro(id); return '<li><span class="acc-who"><strong>' + esc(b.name) + '</strong><small>' + esc(b.office) + '</small></span><span class="doc-tag">By office</span></li>'; }).join('');
+      desEl.innerHTML = des.map(function (x) { var b = st.bro(x.id); return '<li><span class="acc-who"><strong>' + esc(b ? b.name : 'A Brother') + '</strong><small>Designated by ' + esc(st.label(x.by)) + ', ' + esc(x.when) + '</small></span><button type="button" class="bro-btn" data-remove="' + x.id + '">Remove<span class="sr-only"> ' + esc(b ? b.name : '') + '</span></button></li>'; }).join('');
+      none.hidden = des.length > 0;
+      sel.innerHTML = '<option value="">Choose a financial Brother</option>' + st.bros.filter(function (b) { return st.d.officers.indexOf(b.id) < 0 && ids.indexOf(b.id) < 0; }).map(function (b) { return '<option value="' + b.id + '">' + esc(b.name) + '</option>'; }).join('');
+      logEl.innerHTML = st.log().map(function (l) { return '<li>' + esc(l.text) + '<small>' + esc(l.when) + '</small></li>'; }).join('');
+    };
+    var say = function (t) { ok.textContent = t; ok.hidden = false; };
+    var record = function (t) { var l = st.log(); l.unshift({ text: t, when: today() }); st.set('rks-access-log', l); };
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!sel.value) { err.textContent = 'Choose the Brother you are giving access to.'; err.hidden = false; sel.focus(); return; }
+      err.hidden = true;
+      var id = parseInt(sel.value, 10), des = st.designees(); des.push({ id: id, by: st.d.me, when: today() }); st.set('rks-designees', des);
+      record(st.label(st.d.me) + ' designated ' + st.bro(id).name); draw(); say(st.bro(id).name + ' can now open Board only documents.');
+    });
+    desEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-remove]'); if (!b) return; var id = parseInt(b.getAttribute('data-remove'), 10);
+      st.set('rks-designees', st.designees().filter(function (x) { return x.id !== id; }));
+      record(st.label(st.d.me) + ' removed ' + st.bro(id).name); draw(); say(st.bro(id).name + ' no longer has access to Board only documents.'); sel.focus();
+    });
+    draw();
+  }
+
+  /* ---- donate: donor details on this site, card on Stripe ---- */
+  function donate() {
+    var dlg;
+    var build = function () {
+      dlg = doc.createElement('dialog'); dlg.className = 'give-dlg'; dlg.setAttribute('aria-labelledby', 'give-h');
+      var f = function (id, label, type, auto, req, extra) { return '<div class="give-f' + (extra || '') + '"><label for="' + id + '">' + label + (req ? '' : ' <span class="give-opt">optional</span>') + '</label><input id="' + id + '" type="' + type + '" autocomplete="' + auto + '"' + (req ? ' required aria-required="true"' : '') + '></div>'; };
+      dlg.innerHTML =
+        '<form class="give-step" data-step="details" novalidate><p class="give-steps">Step 1 of 2</p><h2 id="give-h">Your details</h2><p class="give-sum" data-sum></p>' +
+        '<div class="give-grid">' + f('g-first', 'First name', 'text', 'given-name', 1) + f('g-last', 'Last name', 'text', 'family-name', 1) +
+        f('g-email', 'Email, for your receipt', 'email', 'email', 1, ' wide') + f('g-phone', 'Phone', 'tel', 'tel', 0) + f('g-org', 'Company or organization', 'text', 'organization', 0) +
+        f('g-street', 'Mailing address', 'text', 'street-address', 0, ' wide') + f('g-city', 'City', 'text', 'address-level2', 0) +
+        '<div class="give-f give-pair">' + '<div><label for="g-state">State <span class="give-opt">optional</span></label><input id="g-state" type="text" autocomplete="address-level1" maxlength="2"></div><div><label for="g-zip">ZIP <span class="give-opt">optional</span></label><input id="g-zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10"></div></div></div>' +
+        '<p class="give-err" role="alert" hidden></p>' +
+        '<p class="give-note">We use these to send your receipt and thank you. We do not ask for card details here.</p>' +
+        '<div class="give-acts"><button type="submit" class="give-go">Continue to secure payment</button><button type="button" class="give-back" data-give-close>Cancel</button></div></form>' +
+        '<div class="give-step" data-step="pay" hidden><p class="give-steps">Step 2 of 2</p><h2 tabindex="-1">Secure payment</h2><dl class="give-dl" data-review></dl>' +
+        '<p class="give-note strong">You will enter your card on Stripe’s secure payment page. Rho Kappa Sigma never sees or stores your card number.</p>' +
+        '<div class="give-acts"><button type="button" class="give-go" data-give-pay></button><button type="button" class="give-back" data-give-edit>Edit my details</button></div></div>' +
+        '<div class="give-step" data-step="stripe" hidden><h2 tabindex="-1">Stripe’s payment page opens here</h2>' +
+        '<p class="give-note">In the live site this step happens on Stripe, not on this website. The donor types the card number, expiry date and security code there, and Stripe sends them back here when the payment is complete.</p>' +
+        '<div class="give-acts"><button type="button" class="give-go" data-give-finish>Finish the demo payment</button><button type="button" class="give-back" data-give-close>Cancel</button></div></div>';
+      doc.body.appendChild(dlg);
+    };
+    window.RKSGive = function (o) {
+      if (!dlg) build();
+      var money = '$' + (o.amount % 1 ? o.amount.toFixed(2) : String(o.amount).replace(/\B(?=(\d{3})+(?!\d))/g, ',')) + (o.monthly ? ' a month' : '');
+      var steps = $$('.give-step', dlg), form = steps[0], err = $('.give-err', dlg);
+      var go = function (name) { steps.forEach(function (s) { s.hidden = s.getAttribute('data-step') !== name; }); var h = $('.give-step:not([hidden]) h2', dlg); if (name !== 'details' && h) h.focus(); };
+      $('[data-sum]', dlg).textContent = money + (o.monthly ? '' : ', one time') + ', to the ' + o.fund;
+      $('[data-give-pay]', dlg).textContent = 'Pay ' + money + ' on Stripe';
+      var val = function (id) { return ($('#' + id, dlg).value || '').trim(); };
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        $$('input', form).forEach(function (i) { i.removeAttribute('aria-invalid'); });
+        var bad = !val('g-first') ? ['g-first', 'Enter your first name.'] : !val('g-last') ? ['g-last', 'Enter your last name.'] : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('g-email')) ? ['g-email', 'Enter an email address like name@example.com, so we can send your receipt.'] : null;
+        if (bad) { var el = $('#' + bad[0], dlg); el.setAttribute('aria-invalid', 'true'); err.textContent = bad[1]; err.hidden = false; el.focus(); return; }
+        err.hidden = true;
+        var addr = [val('g-street'), val('g-city'), [val('g-state').toUpperCase(), val('g-zip')].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+        var rows = [['Gift', money + (o.monthly ? '' : ', one time')], ['Fund', o.fund], ['Name', val('g-first') + ' ' + val('g-last')], ['Email', val('g-email')]];
+        if (val('g-phone')) rows.push(['Phone', val('g-phone')]);
+        if (val('g-org')) rows.push(['Organization', val('g-org')]);
+        if (addr) rows.push(['Mailing address', addr]);
+        if (o.dedication) rows.push(['Dedication', o.dedication]);
+        $('[data-review]', dlg).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
+        go('pay');
+      };
+      form.oninput = function () { err.hidden = true; };
+      $('[data-give-edit]', dlg).onclick = function () { go('details'); $('#g-first', dlg).focus(); };
+      $('[data-give-pay]', dlg).onclick = function () { go('stripe'); };
+      $('[data-give-finish]', dlg).onclick = function () { dlg.close(); form.reset(); o.done(); };
+      $$('[data-give-close]', dlg).forEach(function (b) { b.onclick = function () { dlg.close(); }; });
+      err.hidden = true; go('details');
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      $('#g-first', dlg).focus();
+    };
+  }
+
   /* ---- chapter app: account menu and sign out ---- */
   function account() {
     $$('[data-signout]').forEach(function (a) { a.addEventListener('click', function () { try { sessionStorage.clear(); } catch (e) {} }); });
@@ -629,6 +800,6 @@
     }
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); meForm(); }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); meForm(); documents(); recordsAccess(); donate(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();
