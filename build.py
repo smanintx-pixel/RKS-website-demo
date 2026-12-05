@@ -103,6 +103,9 @@ def tag_responsive(root, is_app=False):
                 kids = el.find_all(True, recursive=False)
                 if kids and all(text_len(k) < 70 and not k.find('img') for k in kids): add(el, 'gstat')
         if s.get('grid-column'): add(el, 'gspan')
+        if is_app and s.get('display') == 'flex':
+            kids = el.find_all(True, recursive=False)
+            if len(kids) >= 3 and all('999px' in (k.get('style') or '') for k in kids): add(el, 'chiprow')
         if s.get('column-count') == '4': add(el, 'cc4')
         pad = s.get('padding')
         if pad:
@@ -371,6 +374,13 @@ def committees_browse(soup, root):
     for mine in root.find_all(string=re.compile(r'My committees · \d+', re.I)):
         mine.parent['data-my-count'] = ''
 
+
+def app_directory(soup, root):
+    for g in root.find_all(class_='gc4'):
+        t = g.get_text(' ', strip=True)
+        if t.startswith('Brother Committees'): add(g, 'dir-head')
+        elif '@' in t or 'Not shared' in t: add(g, 'dir-row')
+
 def tabs_html(active):
     soup, root, *_ = load('MembersHomeMobile')
     nav = root.find('nav', attrs={'aria-label': 'Tabs'})
@@ -435,6 +445,7 @@ def build():
         for note in root.find_all(attrs={'role': 'note'}): note.extract()
         if name == 'MembersCommitteesBrowse': committees_browse(soup, root)
         tag_responsive(root, True); add(root, 'app')
+        if name == 'MembersDirectory': app_directory(soup, root)
         body = ''
         if name in MOBILE:
             msoup, mroot, mcss, *_ = load(MOBILE[name])

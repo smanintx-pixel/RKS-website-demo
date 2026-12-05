@@ -122,7 +122,6 @@ a,button{-webkit-tap-highlight-color:transparent}
   .statcol{border-left:0 !important;padding-left:0 !important}
   .slide-side{display:none !important}
   .slide-main{width:100% !important;height:260px !important;flex:1 1 auto !important}
-  .is-app [style*="display:flex;gap:8px"]{flex-wrap:wrap}
   .ann{padding:0 8px 0 0 !important}
   .dotgrid{width:100% !important}
   [data-slant]{height:32px !important}
@@ -193,4 +192,19 @@ a,button{-webkit-tap-highlight-color:transparent}
   .app-tabs a:active{background:rgba(22,79,144,.18)}
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.app-tabs{background:rgba(255,255,255,.96) !important}}
   .app,.app-m{padding-bottom:104px !important}
+}
+
+/* ---------- chapter app: filter chips stay on one line and scroll sideways ---------- */
+.chiprow{flex-wrap:nowrap !important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%;padding-bottom:2px}
+.chiprow::-webkit-scrollbar{display:none}
+.chiprow>*{flex:0 0 auto !important;white-space:nowrap}
+
+/* ---------- chapter app directory on smaller screens: one card per Brother ---------- */
+@media (max-width:1000px){
+  .dir-head{display:none !important}
+  .dir-row{grid-template-columns:minmax(0,1fr) auto !important;gap:10px 16px !important;align-items:start !important}
+  .dir-row>:nth-child(1){grid-column:1 / -1}
+  .dir-row>:nth-child(2){grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
+  .dir-row>:nth-child(3){font-size:13px;color:#3a3a3a;overflow-wrap:anywhere}
+  .dir-row>:nth-child(4){font-size:13px;color:#3a3a3a;text-align:right}
 }
