@@ -178,3 +178,5 @@ a,button{-webkit-tap-highlight-color:transparent}
   .sf-base{flex-direction:column;margin-top:40px}
 }
 @media (min-width:1441px){.site-foot.px{padding-left:max(48px,calc(50% - 672px)) !important;padding-right:max(48px,calc(50% - 672px)) !important}}
+.sf-col a .ext{display:inline-block;vertical-align:baseline;margin-left:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

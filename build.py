@@ -220,17 +220,16 @@ def page(title, css, body, extra_script='', desc=DESC, body_class=''):
                 ' class="%s"' % body_class if body_class else '', body, extra_script)
 
 
-ARROW = ' <span aria-hidden="true">↗</span>'
+ARROW = ' <svg class="ext" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg><span class="sr-only"> (opens in a new tab)</span>'
 FOOTER_COLS = [
     ('Explore', [('Main', 'Home'), ('History', 'Our History'), ('Officers', 'Executive Board'), ('Connected', 'Connected'),
                  ('Events', 'Events'), ('Gallery', 'Photo Gallery')]),
     ('Programs', [('BiggerBetterBusiness', 'Bigger and Better Business'), ('Directory', 'Business Directory'),
                   ('Education', 'Education'), ('Scholarship', 'Scholarship'), ('SocialAction', 'Social Action'),
                   ('SigmaBetaClub', 'Sigma Beta Club')]),
-    ('Get involved', [('Contact', 'Join or contact us'), ('Donate', 'Donate'), ('Social', 'SocialBlu'), ('Members', 'Member login')]),
+    ('Get involved', [('Contact', 'Join or contact us'), ('Donate', 'Donate'), ('Social', 'Connect on social'), ('Members', 'Member login')]),
     ('Affiliates', [('https://phibetasigma1914.org', 'Phi Beta Sigma Fraternity, Inc.'), ('https://pbseast.org', 'Eastern Region'),
-                    ('https://zphib1920.org', 'Zeta Phi Beta Sorority, Inc.'),
-                    ('https://www.facebook.com/rhokappasigma1914', 'Facebook'), ('https://www.instagram.com/rhokappasigma1914', 'Instagram')]),
+                    ('https://zphib1920.org', 'Zeta Phi Beta Sorority, Inc.')]),
 ]
 def footer_html():
     cols = ''
