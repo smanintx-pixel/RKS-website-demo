@@ -626,6 +626,25 @@ def app_documents(root):
         '</div>' % fopts, 'html.parser'))
     root.append(BeautifulSoup(docs_data(), 'html.parser'))
 
+def invite_data():
+    return '<script type="application/json" id="invite-data">%s</script>' % json.dumps(dict(
+        committee='Technology', me=1,
+        brothers=[dict(id=b['id'], name=b['name'], office=b['office'], committees=b['committees']) for b in BROTHERS],
+        incoming=dict(by=5, committee='Education')))
+
+def invite_bar(root):
+    """Committee page: the chairperson can invite a Brother to join."""
+    for t in root.find_all(string=True):
+        if 'Chair: Bro. Sample Carter' in t: t.replace_with(t.replace('Chair: Bro. Sample Carter', 'Chair: Bro. Sample Adams'))
+    for sp in root.find_all(['span', 'a']):
+        if sp.get_text(strip=True) == 'Updates' and '999px' in (sp.get('style') or ''):
+            row = sp.parent
+            if row.find_next_sibling(attrs={'data-invite': True}): continue
+            row.insert_after(BeautifulSoup('<div class="inv-bar" data-invite><p class="inv-role">You chair this committee.</p>'
+                '<button type="button" class="bro-btn primary" data-invite-open>Invite a Brother</button>'
+                '<p class="inv-ok" role="status" hidden></p><ul class="inv-pending" aria-label="Invitations waiting for an answer"></ul></div>', 'html.parser'))
+            break
+
 def files_tab(root):
     """Committee page: the Files tab opens that committee's folder in Documents."""
     for sp in root.find_all('span'):
@@ -739,7 +758,7 @@ def welcome_html(feed_id, hid):
             '<p class="welcome-lead">Your private home for Rho Kappa Sigma: chapter updates, your committees, the Brother directory and your dues, in one place.</p>'
             '<a class="welcome-cta" href="#%s">Read the 3 new updates</a>'
             '<img class="welcome-seal" src="' + SEAL + '" alt="" aria-hidden="true" width="129" height="128">'
-            '</div>%s<nav class="tiles" aria-label="At a glance">%s</nav></section>') % (hid, hid, svg('check', 16, 2.6), feed_id, rule_strip(), t)
+            '</div><div class="inv-card" data-invite-in hidden></div>%s<nav class="tiles" aria-label="At a glance">%s</nav></section>') % (hid, hid, svg('check', 16, 2.6), feed_id, rule_strip(), t)
 
 def app_welcome(soup, root, mroot):
     # desktop: after the sticky screen header
@@ -918,7 +937,8 @@ def build():
         if name == 'MembersDirectory': app_directory_cards(soup, root)
         if name == 'MembersProfile': app_profile_details(root)
         if name == 'MembersDocuments': app_documents(root)
-        if name == 'MembersCommittees': files_tab(root)
+        if name == 'MembersCommittees': files_tab(root); invite_bar(root); root.append(BeautifulSoup(invite_data(), 'html.parser'))
+        if name == 'MembersDashboard': root.append(BeautifulSoup(invite_data(), 'html.parser'))
         if name == 'MembersAdminRoster': roster_birthday(root)
         side_rule(root); side_exit(root)
         if main:
@@ -932,7 +952,7 @@ def build():
             if nav: nav.extract()
             add(mroot, 'm-only', 'app-m'); add(root, 'd-only')
             if name == 'MembersDashboard': app_welcome(soup, root, mroot)
-            if name == 'MembersCommittees': files_tab(mroot)
+            if name == 'MembersCommittees': files_tab(mroot); invite_bar(mroot)
             mcol = mroot.find('div'); mhead = mcol.find('div') if mcol else None
             mav = next((x for x in (mhead.find_all('span') if mhead else []) if x.get_text(strip=True) == 'BR'), None)
             if mav: mav.replace_with(BeautifulSoup(acct_html(), 'html.parser'))

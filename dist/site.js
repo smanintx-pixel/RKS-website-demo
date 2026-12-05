@@ -640,6 +640,70 @@
     };
   }
 
+  /* ---- chapter app: a chairperson invites a Brother to the committee ---- */
+  function invites() {
+    var el = $('#invite-data'); if (!el) return;
+    var d; try { d = JSON.parse(el.textContent); } catch (e) { return; }
+    var get = function (k, fb) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? fb : v; } catch (e) { return fb; } };
+    var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    var bro = function (id) { return d.brothers.filter(function (b) { return b.id === id; })[0]; };
+    var today = function () { return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
+
+    /* the chairperson's side, on the committee page */
+    var bars = $$('[data-invite]');
+    if (bars.length) {
+      var dlg = doc.createElement('dialog'); dlg.className = 'inv-dlg'; dlg.setAttribute('aria-labelledby', 'inv-h');
+      dlg.innerHTML = '<h2 id="inv-h">Invite a Brother to the ' + esc(d.committee) + ' Committee</h2><p>He gets the invitation on his Home screen and chooses whether to join. Only financial Brothers who are not already on the committee are listed.</p>' +
+        '<form novalidate><label for="inv-bro">Which Brother?</label><select id="inv-bro"></select><label for="inv-note">A note to him <span style="font-weight:400">(optional)</span></label><textarea id="inv-note" maxlength="200" placeholder="Why you thought of him, or what the committee is working on."></textarea>' +
+        '<p class="recog-err" role="alert" hidden></p><div class="recog-acts"><button type="submit" class="bro-btn primary">Send invitation</button><button type="button" class="bro-btn" data-inv-cancel>Cancel</button></div></form>';
+      doc.body.appendChild(dlg);
+      var sel = $('#inv-bro', dlg), note = $('#inv-note', dlg), err = $('.recog-err', dlg), opener = null;
+      var draw = function () {
+        var out = get('rks-invites-out', []), ids = out.map(function (x) { return x.id; });
+        sel.innerHTML = '<option value="">Choose a Brother</option>' + d.brothers.filter(function (b) { return b.committees.indexOf(d.committee) < 0 && ids.indexOf(b.id) < 0; }).map(function (b) { return '<option value="' + b.id + '">' + esc(b.name) + '</option>'; }).join('');
+        bars.forEach(function (bar) {
+          $('.inv-pending', bar).innerHTML = out.map(function (x) { var b = bro(x.id); return '<li><span>' + esc(b.name) + '<small>Invited ' + esc(x.when) + ', waiting for his answer</small></span><button type="button" data-inv-undo="' + x.id + '">Cancel invitation<span class="sr-only"> to ' + esc(b.name) + '</span></button></li>'; }).join('');
+        });
+      };
+      var say = function (t) { bars.forEach(function (bar) { var ok = $('.inv-ok', bar); ok.textContent = t; ok.hidden = false; }); };
+      bars.forEach(function (bar) {
+        $('[data-invite-open]', bar).addEventListener('click', function (e) { opener = e.currentTarget; err.hidden = true; note.value = ''; draw(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); sel.focus(); });
+        bar.addEventListener('click', function (e) {
+          var u = e.target.closest('[data-inv-undo]'); if (!u) return; var id = +u.getAttribute('data-inv-undo');
+          set('rks-invites-out', get('rks-invites-out', []).filter(function (x) { return x.id !== id; })); draw(); say('The invitation to ' + bro(id).name + ' was canceled.');
+        });
+      });
+      var close = function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); if (opener) opener.focus(); };
+      $('[data-inv-cancel]', dlg).addEventListener('click', close);
+      $('form', dlg).addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!sel.value) { err.textContent = 'Choose the Brother you want to invite.'; err.hidden = false; sel.focus(); return; }
+        var id = +sel.value, out = get('rks-invites-out', []); out.unshift({ id: id, note: note.value.trim(), when: today() }); set('rks-invites-out', out);
+        close(); draw(); say('Invitation sent. ' + bro(id).name + ' will see it on his Home screen.');
+      });
+      draw();
+    }
+
+    /* the invited Brother's side, on Home */
+    var cards = $$('[data-invite-in]');
+    if (cards.length && d.incoming) {
+      var from = bro(d.incoming.by), com = d.incoming.committee;
+      var show = function () {
+        var st = get('rks-invite-in', 'pending');
+        cards.forEach(function (c) {
+          c.hidden = st === 'declined'; c.classList.toggle('done', st === 'accepted');
+          c.innerHTML = st === 'accepted' ? '<p role="status">Success! You’ve joined the ' + esc(com) + ' Committee. The committee chairperson will be in contact with you shortly.</p>'
+            : '<p><strong>' + esc(from.name) + '</strong> invited you to join the <strong>' + esc(com) + ' Committee</strong>.<small>He chairs the committee. You choose whether to join.</small></p><div class="inv-acts"><button type="button" class="bro-btn primary" data-inv-yes>Join the committee</button><button type="button" class="bro-btn" data-inv-no>No, thank you</button></div>';
+        });
+      };
+      cards.forEach(function (c) { c.addEventListener('click', function (e) {
+        if (e.target.closest('[data-inv-yes]')) { set('rks-invite-in', 'accepted'); show(); }
+        else if (e.target.closest('[data-inv-no]')) { set('rks-invite-in', 'declined'); show(); }
+      }); });
+      show();
+    }
+  }
+
   /* ---- chapter app: account menu and sign out ---- */
   function account() {
     $$('[data-signout]').forEach(function (a) { a.addEventListener('click', function () { try { sessionStorage.clear(); } catch (e) {} }); });
@@ -800,6 +864,6 @@
     }
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); meForm(); documents(); recordsAccess(); donate(); }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); meForm(); documents(); recordsAccess(); donate(); invites(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

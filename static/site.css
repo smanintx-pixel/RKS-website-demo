@@ -636,3 +636,31 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 .give-page .dc-mount>main>section.gc2 form{padding:24px !important;gap:14px !important}
 .give-page .dc-mount>main>section.gc3{padding-top:40px !important;padding-bottom:40px !important}
 @media (max-width:1000px){.give-page .dc-mount>main>section.gc2{grid-template-columns:1fr !important}}
+
+/* ---------- chapter app: committee invitations ---------- */
+.inv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:12px;padding:14px 16px;border-radius:16px;background:var(--rks-white);border:1.5px solid var(--rks-blue)}
+.inv-role{margin:0;font-size:15px;font-weight:700;flex:1 1 160px}
+.inv-bar .bro-btn{cursor:pointer}
+.inv-ok{flex:1 1 100%;margin:0;padding:10px 14px;border-radius:10px;background:var(--rks-blue);color:var(--rks-white);font-size:15px;font-weight:700}
+.inv-ok[hidden]{display:none}
+.inv-pending{flex:1 1 100%;list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.inv-pending li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rks-line);font-size:15px}
+.inv-pending li small{display:block;font-size:13px;color:var(--rks-ink-3)}
+.inv-pending button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--rks-blue);background:var(--rks-white);color:var(--rks-blue);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.inv-dlg{width:min(480px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:20px;color:var(--rks-ink);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.inv-dlg::backdrop{background:rgba(10,37,71,.55)}
+.inv-dlg h2{margin:0 0 6px;font-family:var(--rks-display);font-weight:800;font-size:30px;line-height:1.1}
+.inv-dlg p{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--rks-ink-2)}
+.inv-dlg form{display:flex;flex-direction:column;gap:6px}
+.inv-dlg label{font-size:15px;font-weight:700;margin-top:6px}
+.inv-dlg select,.inv-dlg textarea{width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--rks-muted);background:var(--rks-white);color:var(--rks-ink);font:inherit;font-size:16px}
+.inv-dlg textarea{min-height:84px;resize:vertical}
+.inv-dlg select:focus-visible,.inv-dlg textarea:focus-visible,.inv-pending button:focus-visible{outline:3px solid var(--rks-blue);outline-offset:1px}
+.inv-card{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 18px;border-radius:16px;background:var(--rks-white);border:1.5px solid var(--rks-blue)}
+.inv-card[hidden]{display:none}
+.inv-card p{margin:0;flex:1 1 260px;font-size:16px;line-height:1.45}
+.inv-card p small{display:block;font-size:14px;color:var(--rks-ink-2)}
+.inv-card .inv-acts{display:flex;gap:10px;flex-wrap:wrap}
+.inv-card .bro-btn{cursor:pointer}
+.inv-card.done{border-color:var(--rks-line);background:var(--rks-blue);color:var(--rks-white)}
+.inv-card.done p{font-weight:700}
