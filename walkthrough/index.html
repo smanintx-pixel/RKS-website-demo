@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rho Kappa Sigma Test Site Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a step rail across the top, one view at a time; each tour pairs a list of stops with a phone showing that stop. Single light theme by choice, in chapter colors. */
+:root{--blue:#164f90;--blue-dark:#0f3868;--white:#ffffff;--ink:#000000;--ink-2:#3a3a3a;--ink-3:#4a4f55;--gray:#c8c9c7;--line:#e3e4e2;--pale:#f4f5f5;
+  --display:"Big Shoulders Display",Arial,Helvetica,sans-serif;--body:Arial,Helvetica,"Helvetica Neue",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--pale);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--blue)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+img{max-width:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:linear-gradient(135deg,#1d63b3 0%,var(--blue) 40%,var(--blue-dark) 85%);color:var(--white);padding:28px 0 26px}
+.top h1{font-size:clamp(34px,6vw,54px)}
+.top p{max-width:40em;margin-top:8px;font-size:17px}
+.top .org{font-size:14px;font-weight:700;margin:0 0 6px}
+.rail{position:sticky;top:0;z-index:5;background:var(--white);border-bottom:1px solid var(--line)}
+.rail .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px}
+.rail a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--gray);background:var(--white);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.rail a b{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--pale);font-size:13px}
+.rail a[aria-current="page"]{background:var(--blue);border-color:var(--blue);color:var(--white)}
+.rail a[aria-current="page"] b{background:var(--white);color:var(--blue)}
+main{padding:28px 0 56px}
+.view{display:none;flex-direction:column;gap:20px}
+.view.on{display:flex}
+.view>h2{font-size:clamp(30px,5vw,42px)}
+.lead{max-width:42em;font-size:17px;color:var(--ink-2)}
+.next{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid var(--blue);background:var(--blue);color:var(--white);font-weight:700;text-decoration:none}
+.btn.ghost{background:var(--white);color:var(--blue)}
+</style>
+<header class="top"><div class="wrap">
+  <p class="org">Rho Kappa Sigma Alumni Chapter, Phi Beta Sigma Fraternity, Inc.</p>
+  <h1>How the test site works</h1>
+  <p>A guided walk through the redesigned chapter website and the members-only chapter app. Every name, file and figure in the pictures is a sample.</p>
+</div></header>
+<nav class="rail" aria-label="Walkthrough steps"><div class="wrap">
+  <a href="#start"><b>1</b>The two parts</a>
+  <a href="#public-site"><b>2</b>Public website</a>
+  <a href="#sign-in"><b>3</b>Signing in</a>
+  <a href="#chapter-app"><b>4</b>Chapter app</a>
+  <a href="#who-sees-what"><b>5</b>Who sees what</a>
+  <a href="#behind-it"><b>6</b>Behind it</a>
+  <a href="#feedback"><b>7</b>Feedback</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<style>
+.parts{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch}
+.part{display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:20px;background:var(--white);border:1px solid var(--line)}
+.part.app{background:var(--blue);color:var(--white);border-color:var(--blue)}
+.part h3{font-size:30px}
+.part .who{font-size:14px;font-weight:700}
+.part ul{margin:0;padding-left:20px}
+.part .btn{align-self:flex-start;margin-top:auto}
+.part.app .btn{background:var(--white);color:var(--blue);border-color:var(--white)}
+.door{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink-3);text-align:center;max-width:110px}
+.door svg{color:var(--blue)}
+@media (max-width:760px){.parts{grid-template-columns:1fr}.door{flex-direction:row;max-width:none}.door svg{transform:rotate(90deg)}}
+</style>
+<section class="view on" id="start" aria-labelledby="h-start">
+  <h2 id="h-start">One site, two parts</h2>
+  <p class="lead">The public website is for everyone. The chapter app sits behind the Member login button and is for financial Brothers only.</p>
+  <div class="parts">
+    <div class="part"><p class="who">Open to anyone</p><h3>Public website</h3>
+      <ul><li>Who the chapter is and what it does</li><li>Programs, events, scholarship and the business directory</li><li>Donate and contact</li></ul>
+      <a class="btn" href="#public-site">Tour the public website</a></div>
+    <div class="door" aria-hidden="true"><svg width="40" height="24" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h34M26 3l10 9-10 9"/></svg>Member login</div>
+    <div class="part app"><p class="who">Financial Brothers only</p><h3>Chapter app</h3>
+      <ul><li>Chapter updates and committee pages</li><li>Brother directory, documents, calendar and dues</li><li>The 12 Inch Rule and recognizing a Brother</li></ul>
+      <a class="btn" href="#chapter-app">Tour the chapter app</a></div>
+  </div>
+  <p class="lead">Use the numbered steps above in order, or jump to the part you care about.</p>
+</section>
+
+<style>
+.tour{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+.stops{display:flex;flex-direction:column;gap:6px}
+.stops button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--white);color:var(--ink);font-weight:700;text-align:left}
+.stops button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:var(--white)}
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start;padding:20px;border-radius:20px;background:var(--white);border:1px solid var(--line)}
+.phone{width:230px;border-radius:26px;border:8px solid var(--ink);overflow:hidden;background:var(--pale);line-height:0}
+.phone img{width:100%;height:auto;display:block}
+.info{display:flex;flex-direction:column;gap:12px;min-width:0}
+.info h3{font-size:32px}
+.info .try{padding:12px 14px;border-left:4px solid var(--blue);background:var(--pale)}
+.info .try strong{display:block;font-size:14px}
+.pager{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pager span{font-size:14px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.pager button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--blue);background:var(--white);color:var(--blue);font-weight:700}
+.pager button:disabled{border-color:var(--gray);color:var(--ink-3);cursor:default}
+@media (max-width:900px){.tour{grid-template-columns:1fr}.stops{flex-direction:row;overflow-x:auto;padding-bottom:4px}.stops button{flex:none;width:auto;white-space:nowrap}}
+@media (max-width:620px){.stage{grid-template-columns:1fr;justify-items:center}.info{justify-self:stretch}}
+</style>
+<section class="view" id="public-site" aria-labelledby="h-public">
+  <h2 id="h-public">The public website</h2>
+  <p class="lead">No sign-in needed. Pick a stop to see it on a phone, then open the real page and try it.</p>
+  <div class="tour" data-tour="pub"></div>
+  <p class="lead">Other pages in the menu: Our History, Executive Board, Connected, Bigger and Better Business, Education, Scholarship, Social Action, Sigma Beta Club, Events, Photo gallery and Contact us.</p>
+  <div class="next"><a class="btn" href="#sign-in">Next: signing in</a></div>
+</section>
+
+<style>
+.signin{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start;padding:20px;border-radius:20px;background:var(--white);border:1px solid var(--line)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line)}
+.steps li b{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--pale);font-family:var(--display);font-size:18px}
+.steps li.now{border-color:var(--blue);background:var(--pale)}
+.steps li.now b{background:var(--blue);color:var(--white)}
+.steps li.done b{background:var(--ink);color:var(--white)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{padding:18px 20px;border-radius:16px;background:var(--white);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.box h3{font-size:24px}
+@media (max-width:620px){.signin{grid-template-columns:1fr;justify-items:center}.signin>div{justify-self:stretch}.two{grid-template-columns:1fr}}
+</style>
+<section class="view" id="sign-in" aria-labelledby="h-sign">
+  <h2 id="h-sign">Getting into the chapter app</h2>
+  <p class="lead">There is no password. Step through it here, then try it on the test site.</p>
+  <div class="signin">
+    <div class="phone"><img src="shots/login.jpg" alt="The Member login screen with an email box and the button Email me a sign-in link" width="390" height="760"></div>
+    <div class="info">
+      <ol class="steps" data-steps>
+        <li><b>1</b><span>On the public website, choose <strong>Member login</strong> from the menu.</span></li>
+        <li><b>2</b><span>Type any email address and tap <strong>Email me a sign-in link</strong>.</span></li>
+        <li><b>3</b><span>On the next screen, tap <strong>Open the sign-in link</strong>. No email is sent on the test site.</span></li>
+        <li><b>4</b><span>You are in, as the sample Brother "Bro. Sample Adams," set up as chapter President.</span></li>
+      </ol>
+      <div class="pager"><button type="button" data-step-prev>Back</button><button type="button" data-step-next>Next step</button><span data-step-count aria-live="polite"></span></div>
+      <div class="next"><a class="btn" href="https://stunning-faloodeh-844955.netlify.app/member-login.html">Try it on the test site</a></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="box"><h3>On the test site</h3><p>Everyone goes in as the same sample Brother. Nothing checks who you are.</p></div>
+    <div class="box"><h3>When it is real</h3><p>A Brother enters the email on the chapter roster and gets a one-time link. Only financial Brothers get in.</p></div>
+  </div>
+  <p class="lead">To leave the app, use Chapter website or Sign out: at the bottom of the left menu on a computer, or under the round initials button on a phone.</p>
+  <div class="next"><a class="btn" href="#chapter-app">Next: the chapter app</a></div>
+</section>
+
+<section class="view" id="chapter-app" aria-labelledby="h-app">
+  <h2 id="h-app">The chapter app</h2>
+  <p class="lead">On a phone the main screens are in the bar at the bottom. On a computer they are in the menu on the left.</p>
+  <div class="tour" data-tour="app"></div>
+  <div class="next"><a class="btn" href="#who-sees-what">Next: who sees what</a></div>
+</section>
+
+<style>
+.roles{display:flex;flex-wrap:wrap;gap:8px}
+.roles button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--gray);background:var(--white);color:var(--ink);font-weight:700}
+.roles button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--white)}
+.matrix{padding:6px 20px;border-radius:20px;background:var(--white);border:1px solid var(--line)}
+.matrix .who{padding:14px 0 6px;font-size:15px;color:var(--ink-2)}
+.matrix ul{list-style:none;margin:0;padding:0}
+.matrix li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.matrix li span{font-weight:700}
+.matrix li small{display:block;font-weight:400;font-size:14px;color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.yes{background:var(--blue);color:var(--white)}
+.pill.no{background:var(--white);color:var(--ink-2);border:1.5px solid var(--gray)}
+.pill.part{background:var(--white);color:var(--blue);border:1.5px solid var(--blue)}
+</style>
+<section class="view" id="who-sees-what" aria-labelledby="h-who">
+  <h2 id="h-who">Who sees what</h2>
+  <p class="lead">Pick a person to see what the site and the app open up for him.</p>
+  <div class="roles" role="group" aria-label="Choose a person" data-roles></div>
+  <div class="matrix" aria-live="polite"><p class="who" data-role-note></p><ul data-role-rows></ul></div>
+  <p class="lead">"Financial" means a Brother has paid international, regional and chapter dues for the year, as shown on the BluPrint roster.</p>
+  <div class="next"><a class="btn" href="#behind-it">Next: what is behind it</a></div>
+</section>
+
+<style>
+.sys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sys button{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-height:92px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--white);color:var(--ink);text-align:left}
+.sys button strong{font-family:var(--display);font-size:24px;line-height:1}
+.sys button small{font-size:13px;color:var(--ink-3)}
+.sys button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:var(--white)}
+.sys button[aria-pressed="true"] small{color:var(--white)}
+.sysinfo{padding:20px;border-radius:20px;background:var(--white);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sysinfo h3{font-size:30px}
+.sysinfo ul{margin:0;padding-left:20px}
+.status{align-self:flex-start;padding:5px 12px;border-radius:999px;border:1.5px solid var(--ink);font-size:13px;font-weight:700}
+@media (max-width:760px){.sys{grid-template-columns:1fr 1fr}}
+</style>
+<section class="view" id="behind-it" aria-labelledby="h-behind">
+  <h2 id="h-behind">What sits behind the site</h2>
+  <p class="lead">The site and app do not try to replace the tools the chapter already uses. Each one keeps its own job.</p>
+  <div class="sys" role="group" aria-label="Choose a system" data-sys></div>
+  <div class="sysinfo" aria-live="polite" data-sys-info></div>
+  <div class="next"><a class="btn" href="#feedback">Next: feedback</a></div>
+</section>
+
+<style>
+.fb{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fb .box ul{margin:0;padding-left:20px}
+@media (max-width:760px){.fb{grid-template-columns:1fr}}
+</style>
+<section class="view" id="feedback" aria-labelledby="h-feedback">
+  <h2 id="h-feedback">Try it, then tell us</h2>
+  <p class="lead">Look at it on a phone and on a computer. Most Brothers and visitors will be on a phone.</p>
+  <div class="fb">
+    <div class="box"><h3>On the test site, nothing is real yet</h3>
+      <ul><li>All Brothers, documents, dates and dollar figures are samples.</li><li>No emails are sent and no money moves.</li><li>Documents list but do not open.</li><li>Anything you save stays in your own browser.</li></ul></div>
+    <div class="box"><h3>What helps most</h3>
+      <ul><li>The page or screen you were on</li><li>Phone or computer</li><li>What you expected and what happened</li><li>A screenshot if something looks wrong</li></ul></div>
+  </div>
+  <div class="next"><a class="btn" href="https://stunning-faloodeh-844955.netlify.app">Open the test site</a><a class="btn ghost" href="https://form.jotform.com/263383129678065">Send feedback</a><a class="btn ghost" href="#start">Start over</a></div>
+</section>
+
+</div></main>
+
+<script>
+(function () {
+  var SITE = 'https://stunning-faloodeh-844955.netlify.app/';
+  var TOURS = {
+    pub: [
+      { n: 'Home', img: 'home', alt: 'The chapter home page on a phone', url: 'index.html', what: 'The first impression: who the chapter is, a photo slideshow, the programs, and figures that count up as you scroll.', tryit: 'Scroll to the bottom. The footer groups every page under Explore, Programs, Get involved and Affiliates.' },
+      { n: 'Menu on a phone', img: 'menu', alt: 'The full-screen phone menu with headings', url: 'index.html', what: 'On a phone the menu button in the top corner opens a full-screen menu with headings. On a computer the menu runs across the top.', tryit: 'Open the menu and go to a program page, then come back Home by tapping the chapter name.' },
+      { n: 'Business Directory', img: 'directory', alt: 'The Business Directory page with a list of businesses', url: 'business-directory.html', what: 'Black-owned businesses in Loudoun County, part of the Bigger and Better Business program.', tryit: 'Search for a business or filter the list by category.' },
+      { n: 'Donate', img: 'donate', alt: 'The donation form with fund and amount choices', url: 'donate.html', what: 'A donor picks a fund and an amount, enters contact details on our site, then pays on Stripe. The chapter never sees or stores a card number.', tryit: 'Choose a fund and amount, tap Continue, fill in your details and follow it to the Stripe step. No payment is made.' }
+    ],
+    app: [
+      { n: 'Home', img: 'app-home', alt: 'The app Home screen with a welcome banner and summary tiles', url: 'app-home.html', what: 'A welcome by name, the day’s 12 Inch Rule principle, four summary tiles and the chapter updates.', tryit: 'Tap a tile, then come back and scroll through the updates.' },
+      { n: 'The 12 Inch Rule', img: 'rule', alt: 'The 12 Inch Rule screen listing the twelve principles', url: 'app-12-inch-rule.html', what: 'The 12 principles, one for each inch. Brothers recognize each other for living one of them.', tryit: 'Tap Recognize a Brother, pick a Brother and a principle, say what he did and send it.' },
+      { n: 'Committees', img: 'committee', alt: 'A committee page with updates and tabs', url: 'app-committee.html', what: 'Each committee has a page for its updates and its files. Brothers can browse all committees and join one.', tryit: 'Tap Files to open the committee’s folder. Then use Browse all committees and join one.' },
+      { n: 'Directory', img: 'brothers', alt: 'The Brother directory with search and cards', url: 'app-directory.html', what: 'Every financial Brother, with search and committee filters.', tryit: 'Search for a name or filter by committee, then open a card.' },
+      { n: 'Brother profile', img: 'profile', alt: 'A Brother profile with contact buttons and Sigma details', url: 'app-brother.html#5', what: 'Contact buttons, birthday, Sigmaversary, initiating chapter, and a 12-inch ruler that fills as he is recognized.', tryit: 'Tap Recognize on his profile. The form opens with his name filled in.' },
+      { n: 'Documents', img: 'documents', alt: 'The Documents screen with folders and a file list', url: 'app-documents.html', what: 'Chapter records by folder. Board only records show for elected officers and their designees.', tryit: 'Open the Board only folder, then use the link to see the screen as a Brother without board access.' },
+      { n: 'Records access', img: 'access', alt: 'The Sensitive records access screen listing officers and designees', url: 'app-records-access.html', what: 'Where an elected officer gives a Brother access to Board only records, or takes it away. Every change is logged.', tryit: 'Give a Brother access, remove it, then check the access log.' },
+      { n: 'Calendar', img: 'calendar', alt: 'The chapter calendar', url: 'app-calendar.html', what: 'Chapter meetings, committee deadlines and service dates in one place.', tryit: 'Look over the upcoming dates.' },
+      { n: 'Dues', img: 'dues', alt: 'The Dues screen with two payment steps', url: 'app-dues.html', what: 'Two steps to stay financial: international and regional dues on BluPrint, then chapter dues here.', tryit: 'Follow both steps. No payment is made.' },
+      { n: 'Your profile', img: 'me', alt: 'The profile screen with birthday and Sigmaversary fields', url: 'app-profile.html', what: 'Birthday and Sigmaversary are filled in from the roster. A Brother can correct them and choose what other Brothers see.', tryit: 'Change the birthday, save, and try the privacy checkboxes.' }
+    ]
+  };
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+  document.querySelectorAll('[data-tour]').forEach(function (el) {
+    var list = TOURS[el.getAttribute('data-tour')], i = 0;
+    el.innerHTML = '<div class="stops" role="group" aria-label="Stops">' + list.map(function (s, k) { return '<button type="button" data-k="' + k + '">' + esc(s.n) + '</button>'; }).join('') + '</div>' +
+      '<div class="stage"><div class="phone"><img alt="" width="390" height="760"></div><div class="info" aria-live="polite"><h3></h3><p data-what></p><div class="try"><strong>Try this</strong><span data-try></span></div>' +
+      '<div class="pager"><button type="button" data-prev>Back</button><button type="button" data-nextstop>Next stop</button><span data-count></span></div><div class="next"><a class="btn" data-open>Open this on the test site</a></div></div></div>';
+    var btns = el.querySelectorAll('.stops button'), img = el.querySelector('img');
+    function show(k) {
+      i = k; var s = list[k];
+      btns.forEach(function (b, n) { b.setAttribute('aria-pressed', n === k ? 'true' : 'false'); });
+      img.src = 'shots/' + s.img + '.jpg'; img.alt = s.alt;
+      el.querySelector('h3').textContent = s.n; el.querySelector('[data-what]').textContent = s.what; el.querySelector('[data-try]').textContent = s.tryit;
+      el.querySelector('[data-open]').href = SITE + s.url;
+      el.querySelector('[data-count]').textContent = 'Stop ' + (k + 1) + ' of ' + list.length;
+      el.querySelector('[data-prev]').disabled = k === 0; el.querySelector('[data-nextstop]').disabled = k === list.length - 1;
+      var b = btns[k], box = b.parentNode; if (box.scrollWidth > box.clientWidth) box.scrollLeft = b.offsetLeft - box.offsetLeft - 12;
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function () { show(+b.getAttribute('data-k')); }); });
+    el.querySelector('[data-prev]').addEventListener('click', function () { if (i > 0) show(i - 1); });
+    el.querySelector('[data-nextstop]').addEventListener('click', function () { if (i < list.length - 1) show(i + 1); });
+    show(0);
+  });
+
+  (function () {
+    var ol = document.querySelector('[data-steps]'); if (!ol) return;
+    var items = ol.children, k = 0, prev = document.querySelector('[data-step-prev]'), next = document.querySelector('[data-step-next]'), count = document.querySelector('[data-step-count]');
+    function show() {
+      for (var n = 0; n < items.length; n++) { items[n].className = n < k ? 'done' : n === k ? 'now' : ''; }
+      prev.disabled = k === 0; next.disabled = k === items.length - 1; count.textContent = 'Step ' + (k + 1) + ' of ' + items.length;
+    }
+    prev.addEventListener('click', function () { if (k > 0) { k--; show(); } });
+    next.addEventListener('click', function () { if (k < items.length - 1) { k++; show(); } });
+    show();
+  })();
+
+  (function () {
+    var ROWS = ['Public website', 'Chapter app', 'Documents and committee files', 'Board only records', 'Give or remove Board only access', 'Upload the BluPrint roster'];
+    var Y = ['yes', 'Yes'], N = ['no', 'No'];
+    var ROLES = [
+      { n: 'Visitor', note: 'A parent, donor, business owner or anyone else. No sign-in.', v: [Y, N, N, N, N, N] },
+      { n: 'Financial Brother', note: 'Paid at all three levels for the year and on the chapter roster.', v: [Y, Y, Y, N, N, N] },
+      { n: 'Technology Committee member', note: 'A financial Brother who also helps run the app.', v: [Y, Y, Y, N, N, Y] },
+      { n: 'Elected officer', note: 'Board only access comes with the office and ends when the term does.', v: [Y, Y, Y, Y, Y, Y] },
+      { n: 'Designee', note: 'A financial Brother an elected officer has given Board only access to. It ends when that officer leaves office or the designee is no longer financial.', v: [Y, Y, Y, Y, N, N] },
+      { n: 'Lapsed Brother', note: 'His financial status has lapsed. He loses documents and files right away.', v: [Y, ['part', 'Dues only'], N, N, N, N], sub: { 1: 'A limited view for 90 days so he can see what he owes and pay. To be confirmed.' } }
+    ];
+    var box = document.querySelector('[data-roles]'); if (!box) return;
+    box.innerHTML = ROLES.map(function (r, k) { return '<button type="button" data-k="' + k + '">' + esc(r.n) + '</button>'; }).join('');
+    var btns = box.querySelectorAll('button');
+    function show(k) {
+      var r = ROLES[k];
+      btns.forEach(function (b, n) { b.setAttribute('aria-pressed', n === k ? 'true' : 'false'); });
+      document.querySelector('[data-role-note]').textContent = r.note;
+      document.querySelector('[data-role-rows]').innerHTML = ROWS.map(function (row, n) {
+        return '<li><span>' + esc(row) + (r.sub && r.sub[n] ? '<small>' + esc(r.sub[n]) + '</small>' : '') + '</span><span class="pill ' + r.v[n][0] + '">' + r.v[n][1] + '</span></li>';
+      }).join('');
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function () { show(+b.getAttribute('data-k')); }); });
+    show(1);
+  })();
+
+  (function () {
+    var SYS = [
+      { n: 'BluPrint', s: 'Roster and national dues', job: 'The Fraternity’s member system. It stays the record of who is financial.', pts: ['An officer uploads the chapter roster from BluPrint. That list decides who can sign in.', 'It fills in each Brother’s name, email, cell phone, birthday (month and day only) and Sigmaversary.', 'International and regional dues are still paid on BluPrint. The app links there.'] },
+      { n: 'Google Workspace', s: 'Where files live', job: 'A Google Workspace account held by the chapter, not by any one Brother.', pts: ['Documents and committee files are stored there, in folders that match the app.', 'The app fetches a file for a signed-in financial Brother. There are no forwardable links.', 'Board only records open for elected officers and their designees.'] },
+      { n: 'Stripe', s: 'Donation payments', job: 'Processes donation payments in the background.', pts: ['The donor’s name and contact details are collected on the chapter website.', 'The card is entered on Stripe’s payment page.', 'The chapter does not collect or store credit card information.'] },
+      { n: 'GroupMe', s: 'Conversation', job: 'Stays the place for day-to-day chapter chat.', pts: ['The app links to GroupMe. It has no chat of its own.', 'Announcements and committee updates are posted in the app, where Brothers can find them later.'] }
+    ];
+    var box = document.querySelector('[data-sys]'), info = document.querySelector('[data-sys-info]'); if (!box) return;
+    box.innerHTML = SYS.map(function (x, k) { return '<button type="button" data-k="' + k + '"><strong>' + esc(x.n) + '</strong><small>' + esc(x.s) + '</small></button>'; }).join('');
+    var btns = box.querySelectorAll('button');
+    function show(k) {
+      var x = SYS[k];
+      btns.forEach(function (b, n) { b.setAttribute('aria-pressed', n === k ? 'true' : 'false'); });
+      info.innerHTML = '<h3>' + esc(x.n) + '</h3><p>' + esc(x.job) + '</p><ul>' + x.pts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul><span class="status">Planned. Not connected on the test site.</span>';
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function () { show(+b.getAttribute('data-k')); }); });
+    show(0);
+  })();
+
+  var views = document.querySelectorAll('.view'), links = document.querySelectorAll('.rail a');
+  function route() {
+    var id = (location.hash || '#start').slice(1), found = document.getElementById(id);
+    if (!found || !found.classList.contains('view')) id = 'start';
+    views.forEach(function (v) { v.classList.toggle('on', v.id === id); });
+    links.forEach(function (a) { if (a.getAttribute('href') === '#' + id) { a.setAttribute('aria-current', 'page'); var r = a.parentNode; r.scrollLeft = a.offsetLeft - 20; } else a.removeAttribute('aria-current'); });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route); route();
+})();
+</script>
+</body>
+</html>

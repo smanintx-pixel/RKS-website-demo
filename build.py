@@ -952,9 +952,12 @@ def build():
     open(os.path.join(DIST, 'app-brother.html'), 'w', encoding='utf-8').write(app_brother_page())
     open(os.path.join(DIST, 'app-12-inch-rule.html'), 'w', encoding='utf-8').write(app_rule_page())
     open(os.path.join(DIST, 'app-records-access.html'), 'w', encoding='utf-8').write(app_access_page())
+    # interactive walkthrough for reviewers, served at /walkthrough/
+    wt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walkthrough')
+    if os.path.isdir(wt): shutil.copytree(wt, os.path.join(DIST, 'walkthrough'))
     # netlify extras
     open(os.path.join(DIST, '_headers'), 'w').write('/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/assets/*\n  Cache-Control: public, max-age=604800\n')
-    open(os.path.join(DIST, '_redirects'), 'w').write('/home /index.html 301\n/members /member-login.html 301\n/app /app-home.html 301\n')
+    open(os.path.join(DIST, '_redirects'), 'w').write('/home /index.html 301\n/members /member-login.html 301\n/app /app-home.html 301\n/tour /walkthrough/ 301\n')
     open(os.path.join(DIST, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /\n')
     print('pages', len([f for f in os.listdir(DIST) if f.endswith('.html')]), 'missing link targets', sorted(MISSING))
 
