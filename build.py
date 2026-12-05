@@ -370,14 +370,6 @@ def de_slop(root, name):
         if not t or len(t) > 70 or p.find('a') or p.find_parent(['article', 'li']) or '{{' in t: continue
         if t in KEEP_LABELS: add(p, 'keep-caps'); continue
         p.decompose()
-    # 2. the four-big-numbers row on Home becomes one plain sentence
-    if name == 'Main':
-        row = root.find('section', attrs={'aria-label': 'Chapter impact'})
-        if row:
-            row.clear(); del row['class']
-            row['style'] = 'padding: 8px 48px 56px; background: var(--rks-white)'
-            add(row, 'px')
-            row.append(BeautifulSoup('<p style="margin: 0; max-width: 34em; font-size: 24px; line-height: 1.45; color: var(--rks-ink)">Since our charter on April 12, 2016, the 30 Brothers of Rho Kappa Sigma have awarded $20K in scholarships and give about 1,200 hours of service to Loudoun County each year.</p>', 'html.parser'))
     # 3. no middle-dot meta string in the header
     for sp in root.find_all('span', class_='brand-sub'):
         sp.string = sp.get_text().replace(' · ', ', ')
@@ -553,7 +545,7 @@ def build():
                 n += 1; fid = 'f%d' % n
                 fld['id'] = fid; lab['for'] = fid
                 if lab.get_text(strip=True).endswith('*'): fld['required'] = ''; fld['aria-required'] = 'true'
-        de_slop(root, name); tag_responsive(root); add(root, 'page')
+        de_slop(root, name); tag_responsive(root); tag_counts(root); add(root, 'page')
         lazy_media(root); wrap_main(soup, root); tap_targets(root, root.find('main') or root)
         extra = ''
         if name in ('Contact', 'Donate'):
