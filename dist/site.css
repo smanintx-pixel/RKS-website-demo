@@ -520,3 +520,4 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 .me-label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;font-weight:700}
 .me-tag{padding:3px 9px;border-radius:999px;background:var(--rks-pale);border:1px solid var(--rks-line);font-size:12px;font-weight:700;color:var(--rks-ink-2)}
 .me-fixed{font-size:20px;font-weight:700}
+.me-row label.me-label{cursor:default}

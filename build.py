@@ -540,16 +540,16 @@ def app_profile_details(root):
     if not h: return
     sec = h.find_parent('section')
     box = BeautifulSoup('<section class="me-details" style="%s"><h2 style="margin:0;font-size:17px;font-weight:700">Sigma details</h2>'
-        '<span style="font-size:13px;color:var(--rks-ink-2);padding:4px 0 12px">Your birthday and Sigmaversary come from the chapter roster on BluPrint. To correct either one, update BluPrint. It carries over at the next roster update.</span>'
+        '<span style="font-size:13px;color:var(--rks-ink-2);padding:4px 0 12px">Your birthday and Sigmaversary are filled in from the chapter roster on BluPrint. If either one is wrong, correct it here. Your correction is kept when the roster is next updated.</span>'
         '<form class="me-form" data-me-details novalidate>'
-        '<div class="me-row"><span class="me-label">Birthday <span class="me-tag">From the roster</span></span><span class="me-fixed">%s</span><span class="me-help">Month and day only. Your birth year is never shown or kept.</span></div>'
-        '<div class="me-row"><span class="me-label">Sigmaversary <span class="me-tag">From the roster</span></span><span class="me-fixed">%s</span><span class="me-help">Your initiation date on BluPrint.</span></div>'
+        '<div class="me-row"><label class="me-label" for="me-bday">Birthday <span class="me-tag" data-tag-for="me-bday">From the roster</span></label><input id="me-bday" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/DD" value="%s" data-roster="%s" aria-describedby="me-bday-h"><span class="me-help" id="me-bday-h">Month and day only, like 03/14. Your birth year is never shown or kept.</span></div>'
+        '<div class="me-row"><label class="me-label" for="me-sigma">Sigmaversary <span class="me-tag" data-tag-for="me-sigma">From the roster</span></label><input id="me-sigma" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" value="%s" data-roster="%s" aria-describedby="me-sigma-h"><span class="me-help" id="me-sigma-h">The date you were initiated, like 04/14/2018.</span></div>'
         '<div class="me-row"><label for="me-init">Initiating chapter</label><input id="me-init" autocomplete="off" maxlength="80" value="%s" aria-describedby="me-init-h"><span class="me-help" id="me-init-h">The chapter you were initiated through.</span></div>'
         '<label class="me-check"><input type="checkbox" id="me-show-bday" checked> Show my birthday to Brothers</label>'
         '<label class="me-check"><input type="checkbox" id="me-show-sigma" checked> Show my Sigmaversary and initiating chapter to Brothers</label>'
         '<p class="me-err" role="alert" hidden></p>'
         '<div class="me-acts"><button type="submit" class="bro-btn primary">Save Sigma details</button><span class="me-saved" role="status"></span></div>'
-        '</form></section>' % (sec.get('style', ''), me['bday'], me['sigma'], esc(me['init'])), 'html.parser')
+        '</form></section>' % (sec.get('style', ''), me['bday'], me['bday'], me['sigma'], me['sigma'], esc(me['init'])), 'html.parser')
     sec.insert_before(box)
 
 def roster_birthday(root):
