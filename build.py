@@ -449,6 +449,10 @@ def build():
         for note in root.find_all(attrs={'role': 'note'}): note.extract()
         if name == 'MembersCommitteesBrowse': committees_browse(soup, root)
         tag_responsive(root, True); add(root, 'app')
+        main = root.find('main', recursive=False)
+        if main:
+            top = main.find(True, recursive=False)
+            if top and 'border-bottom' in (top.get('style') or ''): add(top, 'app-top')
         if name == 'MembersDirectory': app_directory(soup, root)
         body = ''
         if name in MOBILE:

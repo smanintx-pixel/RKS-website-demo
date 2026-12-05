@@ -221,3 +221,19 @@ a,button{-webkit-tap-highlight-color:transparent}
   .app-split{flex-direction:column !important;align-items:stretch !important}
   .app-side{flex:0 0 auto !important;width:100% !important}
 }
+
+/* ---------- chapter app: sidebar and screen header stay put while the content scrolls ---------- */
+@media (min-width:821px){
+  .app{align-items:flex-start !important;overflow:visible !important}
+  .app>aside{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .app>main{min-height:100vh}
+  .app-top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88) !important;-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+}
+@media (max-width:820px){
+  .app-top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88) !important;-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+}
+@media (max-height:500px){
+  .app-top{padding-top:10px !important;padding-bottom:10px !important}
+  .app-top h1{font-size:19px !important}
+  .app-top h1+span{display:none}
+}
