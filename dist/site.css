@@ -131,3 +131,19 @@ a,button{-webkit-tap-highlight-color:transparent}
 @media (max-width:420px){
   .gc4.gstat,.gc3.gstat,.gc5.gstat{gap:20px 16px !important}
 }
+
+/* ---------- wide screens: keep content at the designed width, backgrounds stay full width ---------- */
+@media (min-width:1441px){
+  .page>.px,.page>.dc-mount>.px{padding-left:max(48px,calc(50% - 672px)) !important;padding-right:max(48px,calc(50% - 672px)) !important}
+  .page>.ann{padding-left:max(0px,calc(50% - 720px)) !important;padding-right:max(48px,calc(50% - 672px)) !important}
+}
+/* ---------- desktop menu size ---------- */
+@media (min-width:961px){
+  .site-nav{font-size:17px !important;gap:32px !important}
+  .site-nav>a:last-child{padding:12px 22px !important}
+  .site-header>a:first-child img:first-child{width:60px !important;height:60px !important}
+  .site-header>a:first-child .brand-letters{height:34px !important}
+  .site-header>a:first-child span{font-size:18px !important}
+  .site-header>a:first-child span.brand-sub{font-size:13.5px !important}
+  .dd-menu a{font-size:16px}
+}

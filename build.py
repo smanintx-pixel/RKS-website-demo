@@ -342,7 +342,7 @@ def build():
         if name == 'Main': home_slides(soup, root)
         if name == 'Gallery': gallery(soup, root)
         if name == 'Directory': directory(soup, root)
-        tag_responsive(root); do_reveal(root); tag_counts(root)
+        tag_responsive(root); do_reveal(root); tag_counts(root); add(root, 'page')
         extra = ''
         if name in ('Contact', 'Donate'):
             tpls = split_mounts(root)
