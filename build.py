@@ -38,6 +38,7 @@ DESC = 'Rho Kappa Sigma Alumni Chapter of Phi Beta Sigma Fraternity, Inc., servi
 
 # ------------------------------------------------------------------ assets
 ASSET = {}
+THUMB = set()
 def assets():
     out = os.path.join(DIST, 'assets'); os.makedirs(out, exist_ok=True)
     for f in sorted(os.listdir(RAW)):
@@ -49,6 +50,10 @@ def assets():
         if max(im.size) > 1600: im.thumbnail((1600, 1600), Image.LANCZOS)
         im.save(os.path.join(out, bid + '.jpg'), 'JPEG', quality=82, optimize=True, progressive=True)
         ASSET[bid] = 'assets/%s.jpg' % bid
+        if max(im.size) > 900:
+            t = im.copy(); t.thumbnail((800, 800), Image.LANCZOS)
+            t.save(os.path.join(out, bid + '-t.jpg'), 'JPEG', quality=78, optimize=True, progressive=True)
+            THUMB.add(bid)
 
 def fix_urls(html):
     html = re.sub(r'/_blob/([0-9a-f]{32})', lambda m: ASSET[m.group(1)], html)
@@ -305,6 +310,54 @@ def lazy_media(root):
         d['data-bg'] = m.group(1)
         d['style'] = d['style'].replace(m.group(0), '')
 
+
+ICON = {
+    '→': '<svg class="i" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>',
+    '↗': '<svg class="i" viewBox="0 0 16 16" width="0.9em" height="0.9em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>',
+    '▾': '<svg class="i" viewBox="0 0 16 16" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    '✓': '<svg class="i" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+    '‹': '<svg class="i" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>',
+    '›': '<svg class="i" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>',
+}
+TOKENS = [('#164f90', '--rks-blue'), ('#0f3868', '--rks-blue-dark'), ('#ffffff', '--rks-white'), ('#1a1a1a', '--rks-ink'),
+          ('#3a3a3a', '--rks-ink-2'), ('#4a4f55', '--rks-ink-3'), ('#5c6166', '--rks-muted'), ('#c8c9c7', '--rks-gray'),
+          ('#e3e4e2', '--rks-line'), ('#ecedec', '--rks-side'), ('#f4f5f5', '--rks-pale'), ('#dbe3ef', '--rks-tint'),
+          ('#e8eef6', '--rks-tint-2'), ('#d6e2f5', '--rks-tint-3'), ('#dbe4f0', '--rks-on-blue'), ('#000000', '--rks-black')]
+def tokenize_css(css):
+    def one(m):
+        h = m.group(0).lower()
+        if len(h) == 4: h = '#' + ''.join(c * 2 for c in h[1:])
+        for hexv, name in TOKENS:
+            if h == hexv: return 'var(%s)' % name
+        return m.group(0)
+    return re.sub(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-fA-F])', one, css)
+
+def final_html(html):
+    # icons: only in text between tags, never inside <script> or <style>
+    parts = re.split(r'(<script\b.*?</script>|<style\b.*?</style>|<[^>]+>)', html, flags=re.S | re.I)
+    for i, part in enumerate(parts):
+        if not part or part.startswith('<'): continue
+        for ch, svg in ICON.items():
+            if ch in part: part = part.replace(ch, svg)
+        parts[i] = part
+    html = ''.join(parts)
+    # colors -> design tokens, in style attributes and style blocks
+    html = re.sub(r'style="([^"]*)"', lambda m: 'style="%s"' % tokenize_css(m.group(1)), html)
+    html = re.sub(r"(<style\b[^>]*>)(.*?)(</style>)", lambda m: m.group(1) + tokenize_css(m.group(2)) + m.group(3), html, flags=re.S)
+    # smaller photos in grids and slideshows; the full photo opens in the viewer
+    def thumb(path):
+        m = re.match(r'assets/([0-9a-f]{32})\.jpg$', path)
+        return 'assets/%s-t.jpg' % m.group(1) if m and m.group(1) in THUMB else path
+    html = re.sub(r'<img([^>]*?)class="([^"]*\bgal-item\b[^"]*)"([^>]*?)src="([^"]+)"',
+                  lambda m: '<img%sclass="%s"%ssrc="%s" data-full="%s"' % (m.group(1), m.group(2), m.group(3), thumb(m.group(4)), m.group(4)), html)
+    html = re.sub(r'data-bg="([^"]+)"', lambda m: 'data-bg="%s"' % thumb(m.group(1)), html)
+    def slides(m):
+        data = json.loads(m.group(1).replace('&quot;', '"'))
+        for p in data: p['full'] = p['src']; p['src'] = thumb(p['src'])
+        return "data-slides='%s'" % json.dumps(data, ensure_ascii=False).replace("'", '&#39;')
+    html = re.sub(r"data-slides='([^']*)'", slides, html)
+    return html
+
 # ------------------------------------------------------------------ page-specific
 def officers(soup, root, script):
     people = re.findall(r"\{ name: '([^']*)', title: '([^']*)', initials: '([^']*)', email: '([^']*)', photo: \"([^\"]*)\" \}", script)
@@ -467,6 +520,15 @@ def build():
             if h1: add(h1, 'reveal-words')
         if name == 'Gallery': gallery(soup, root)
         if name == 'Directory': directory(soup, root)
+        if name == 'ScholarshipApply':
+            n = 0
+            for lab in root.find_all('label'):
+                if lab.find(['input', 'select', 'textarea']): continue
+                fld = lab.find_next_sibling(['input', 'select', 'textarea'])
+                if not fld: continue
+                n += 1; fid = 'f%d' % n
+                fld['id'] = fid; lab['for'] = fid
+                if lab.get_text(strip=True).endswith('*'): fld['required'] = ''; fld['aria-required'] = 'true'
         tag_responsive(root); do_reveal(root); tag_counts(root); add(root, 'page')
         lazy_media(root); wrap_main(soup, root); tap_targets(root, root.find('main') or root)
         extra = ''
@@ -475,7 +537,7 @@ def build():
             extra = '%s\n<script>%s\nwindow.RKSComponent = Component;</script>\n' % (tpls, script.strip())
         html = page(title, css, str(root), '')
         if extra: html = html.replace('<script src="site.js"></script>\n', '<script src="site.js"></script>\n' + extra)
-        open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(fix_urls(html))
+        open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(final_html(fix_urls(html)))
     # sign-in
     soup, root, css, title, script = load('Members')
     note = root.find(attrs={'role': 'note'});
@@ -484,7 +546,7 @@ def build():
     if not root.find('main'):
         inner = root.find(attrs={'data-signin': 'ask'}).parent
         inner.name = 'main'; inner['id'] = 'main'
-    open(os.path.join(DIST, 'member-login.html'), 'w', encoding='utf-8').write(fix_urls(page(title, css, str(root))))
+    open(os.path.join(DIST, 'member-login.html'), 'w', encoding='utf-8').write(final_html(fix_urls(page(title, css, str(root)))))
     # app screens
     for name in APP:
         soup, root, css, title, script = load(name)
@@ -518,7 +580,7 @@ def build():
         tabs = tabs_html(TAB_FOR.get(name, ''))
         add(tabs, 'app-tabs', 'm-only')
         body += str(tabs)
-        open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(fix_urls(page(title, css, body, body_class='is-app')))
+        open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(final_html(fix_urls(page(title, css, body, body_class='is-app'))))
     # netlify extras
     open(os.path.join(DIST, '_headers'), 'w').write('/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/assets/*\n  Cache-Control: public, max-age=604800\n')
     open(os.path.join(DIST, '_redirects'), 'w').write('/home /index.html 301\n/members /member-login.html 301\n/app /app-home.html 301\n')

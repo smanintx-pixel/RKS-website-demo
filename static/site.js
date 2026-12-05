@@ -3,6 +3,8 @@
   'use strict';
   var doc = document, root = doc.documentElement;
   root.classList.add('js');
+  var CHEV_L = '<svg class="i" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>';
+  var CHEV_R = CHEV_L.replace('M10 3L5 8l5 5', 'M6 3l5 5-5 5');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function $(s, c) { return (c || doc).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); }
@@ -109,7 +111,7 @@
     while (track.firstChild) run.appendChild(track.firstChild);
     var dot = doc.createElement('span');
     dot.setAttribute('aria-hidden', 'true');
-    dot.style.cssText = 'width:6px;height:6px;border-radius:50%;background:#FFFFFF;flex:0 0 auto';
+    dot.style.cssText = 'width:6px;height:6px;border-radius:50%;background:var(--rks-white);flex:0 0 auto';
     run.appendChild(dot);
     track.style.gap = '0';
     track.appendChild(run);
@@ -119,7 +121,7 @@
       $$('a', copy).forEach(function (a) { a.tabIndex = -1; });
       track.appendChild(copy);
     }
-    var play = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4l13 8-13 8z"/></svg>';
+    var play = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>';
     var pause = btn ? btn.innerHTML : '';
     if (btn) {
       if (reduce) { btn.hidden = true; return; }
@@ -178,7 +180,7 @@
         if (k === 1) { t.setAttribute('role', 'img'); t.setAttribute('aria-label', p.alt); t.removeAttribute('aria-hidden'); }
       });
       if (cap) cap.textContent = photos[idx].alt;
-      dots.forEach(function (d, k) { d.style.width = k === idx ? '22px' : '10px'; d.style.background = k === idx ? '#164f90' : '#c8c9c7'; });
+      dots.forEach(function (d, k) { d.style.width = k === idx ? '22px' : '10px'; d.style.background = k === idx ? 'var(--rks-blue)' : 'var(--rks-gray)'; });
     }
     function go(d) {
       if (reduce) { idx = (idx + d + n) % n; paint(); return; }
@@ -218,7 +220,7 @@
     function open(k) {
       last = doc.activeElement;
       lb = doc.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Photo viewer');
-      lb.innerHTML = '<button class="lb-x" aria-label="Close">×</button><button class="lb-p" aria-label="Previous photo">‹</button><img alt=""><p></p><button class="lb-n" aria-label="Next photo">›</button>';
+      lb.innerHTML = '<button class="lb-x" aria-label="Close">×</button><button class="lb-p" aria-label="Previous photo">' + CHEV_L + '</button><img alt=""><p></p><button class="lb-n" aria-label="Next photo">' + CHEV_R + '</button>';
       doc.body.appendChild(lb); doc.body.style.overflow = 'hidden';
       $('.lb-x', lb).addEventListener('click', close);
       $('.lb-p', lb).addEventListener('click', function () { show(i - 1); });
@@ -284,10 +286,10 @@
     function setJoined(btn, on) {
       var card = btn.closest('article'), count = card && $('[data-join-count]', card);
       btn.__joined = on;
-      btn.textContent = on ? 'Joined ✓' : 'Join';
-      btn.style.background = on ? '#FFFFFF' : '#164f90';
-      btn.style.color = on ? '#164f90' : '#FFFFFF';
-      btn.style.boxShadow = on ? 'inset 0 0 0 1.5px #164f90' : 'none';
+      btn.innerHTML = on ? 'Joined <svg class="i" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>' : 'Join';
+      btn.style.background = on ? 'var(--rks-white)' : 'var(--rks-blue)';
+      btn.style.color = on ? 'var(--rks-blue)' : 'var(--rks-white)';
+      btn.style.boxShadow = on ? 'inset 0 0 0 1.5px var(--rks-blue)' : 'none';
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       bump(count, on ? 1 : -1); mine.forEach(function (m) { bump(m, on ? 1 : -1); });
     }
@@ -348,7 +350,7 @@
     var wrap = doc.createElement('div'); wrap.className = 'stack-wrap';
     wrap.innerHTML = '<div class="stack" role="group" aria-roledescription="photo stack" aria-label="Featured photos"></div>' +
       '<p class="stack-cap" aria-live="polite"></p>' +
-      '<div class="stack-ctl"><button type="button" aria-label="Previous photo">‹</button><span class="stack-count"></span><button type="button" aria-label="Next photo">›</button></div>' +
+      '<div class="stack-ctl"><button type="button" aria-label="Previous photo">' + CHEV_L + '</button><span class="stack-count"></span><button type="button" aria-label="Next photo">' + CHEV_R + '</button></div>' +
       '<p class="stack-hint">Swipe the photo to see the next one</p>';
     box.parentNode.insertBefore(wrap, box);
     var stack = $('.stack', wrap), cap = $('.stack-cap', wrap), count = $('.stack-count', wrap);
