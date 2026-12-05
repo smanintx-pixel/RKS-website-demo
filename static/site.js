@@ -430,6 +430,63 @@
   }
 
 
+  /* ---- chapter app: recognitions under The 12 Inch Rule ---- */
+  function recogStore() {
+    var el = $('#recog-data'), bel = $('#brothers-data'); if (!el || !bel) return null;
+    var d, bros; try { d = JSON.parse(el.textContent); bros = JSON.parse(bel.textContent); } catch (e) { return null; }
+    var mine = []; try { mine = JSON.parse(localStorage.getItem('rks-recog') || '[]'); } catch (e) {}
+    return {
+      principles: d.principles, me: d.me, bros: bros,
+      all: function () { return mine.concat(d.seed); },
+      name: function (id) { var b = bros.filter(function (x) { return x.id === id; })[0]; return b ? b.name : 'A Brother'; },
+      add: function (r) { mine.unshift(r); try { localStorage.setItem('rks-recog', JSON.stringify(mine)); return true; } catch (e) { return false; } }
+    };
+  }
+  function recognize() {
+    var page = $('[data-rule-page]'); if (!page) return;
+    var st = recogStore(); if (!st) return;
+    var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+    var form = $('.recog-form', page), open = $('.rule-open', page), ok = $('.recog-ok', page), err = $('.recog-err', page);
+    var bro = $('#rc-bro'), pr = $('#rc-p'), note = $('#rc-note'), left = $('#rc-left'), listEl = $('[data-recog-list]', page);
+    var now = new Date(), today = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000) % 12;
+    pr.value = String(today);
+    var draw = function () {
+      var all = st.all(), counts = st.principles.map(function () { return 0; });
+      all.forEach(function (r) { counts[r.p]++; });
+      $$('[data-inch-count]', page).forEach(function (c, i) { c.textContent = counts[i] ? counts[i] + (counts[i] === 1 ? ' recognition' : ' recognitions') : 'No recognitions yet'; });
+      listEl.innerHTML = all.slice(0, 8).map(function (r) {
+        return '<li class="recog-item' + (r.mine ? ' new' : '') + '"><p class="recog-who"><a href="app-brother.html#' + r.to + '">' + esc(st.name(r.to)) + '</a> was recognized by ' + esc(st.name(r.by)) + '</p>' +
+          '<span class="recog-p">Inch ' + (r.p + 1) + ': ' + esc(st.principles[r.p]) + '</span><p class="recog-note">' + esc(r.note) + '</p><p class="recog-when">' + esc(r.when) + '</p></li>';
+      }).join('');
+    };
+    var show = function (on, focus) {
+      form.hidden = !on; open.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) { ok.hidden = true; if (focus !== false) bro.focus(); form.scrollIntoView({ block: 'nearest' }); }
+    };
+    var fromHash = function () {
+      var m = /^#recognize(?:-(\d+))?$/.exec(location.hash || '');
+      if (!m) return;
+      if (m[1] && parseInt(m[1], 10) !== st.me) bro.value = m[1];
+      show(true);
+      if (m[1]) note.focus();
+    };
+    open.addEventListener('click', function () { show(form.hidden); });
+    $('[data-recog-cancel]', form).addEventListener('click', function () { show(false); open.focus(); });
+    note.addEventListener('input', function () { var n = 240 - note.value.length; left.textContent = n + (n === 1 ? ' character left' : ' characters left'); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var miss = !bro.value ? [bro, 'Choose the Brother you are recognizing.'] : !note.value.trim() ? [note, 'Say what he did, in a sentence or two.'] : null;
+      if (miss) { err.textContent = miss[1]; err.hidden = false; miss[0].focus(); return; }
+      err.hidden = true;
+      var r = { to: parseInt(bro.value, 10), by: st.me, p: parseInt(pr.value, 10), note: note.value.trim(), when: 'Just now', mine: true };
+      var kept = st.add(r);
+      ok.textContent = 'Recognition sent. ' + st.name(r.to) + ' is recognized for ' + st.principles[r.p] + '.' + (kept ? '' : ' It could not be saved on this device.');
+      ok.hidden = false; form.reset(); pr.value = String(today); left.textContent = '240 characters left'; show(false); ok.hidden = false;
+      draw(); ok.setAttribute('tabindex', '-1'); ok.focus(); ok.scrollIntoView({ block: 'nearest' });
+    });
+    draw(); fromHash(); window.addEventListener('hashchange', fromHash);
+  }
+
   /* ---- chapter app: The 12 Inch Rule, one principle a day ---- */
   function inchRule() {
     var now = new Date(), start = new Date(now.getFullYear(), 0, 0);
@@ -479,6 +536,17 @@
         var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
         var ic = function (d) { return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
         var mail = ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), phone = ic('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'), chat = ic('<path d="M4 5h16v11H8l-4 4z"/>');
+        var st = recogStore(), ruleBox = '';
+        if (st) {
+          var got = st.all().filter(function (r) { return r.to === b.id; }), has = {};
+          got.forEach(function (r) { has[r.p] = 1; });
+          var inches = Object.keys(has).length;
+          ruleBox = '<section class="bro-box"><h3>The 12 Inch Rule</h3>' +
+            '<div class="bro-ruler" role="img" aria-label="' + inches + ' of 12 inches earned">' + st.principles.map(function (n, i) { return '<span' + (has[i] ? ' class="on"' : '') + '>' + (i + 1) + '</span>'; }).join('') + '</div>' +
+            '<p class="bro-inches">' + (inches ? '<strong>' + inches + ' of 12 inches.</strong> Recognized ' + got.length + (got.length === 1 ? ' time' : ' times') + ' by his Brothers.' : 'No recognitions yet.') + '</p>' +
+            (got.length ? '<ul class="bro-recogs">' + got.map(function (r) { return '<li><strong>Inch ' + (r.p + 1) + ': ' + esc(st.principles[r.p]) + '</strong>' + esc(r.note) + '<small>From ' + esc(st.name(r.by)) + ', ' + esc(r.when).toLowerCase() + '</small></li>'; }).join('') + '</ul>' : '') +
+            (b.id !== st.me ? '<a class="bro-btn primary" href="app-12-inch-rule.html#recognize-' + b.id + '">Recognize ' + esc(b.name) + '</a>' : '') + '</section>';
+        }
         var key = 'rks-note-' + b.id, note = '';
         try { note = localStorage.getItem(key) || ''; } catch (e) {}
         $('.bro-sheet', prof).innerHTML =
@@ -490,6 +558,7 @@
           (b.phone ? '<a class="bro-btn" href="tel:' + esc(b.phone) + '">' + phone + 'Call</a><a class="bro-btn" href="sms:' + esc(b.phone) + '">' + chat + 'Text</a>'
                    : '<span class="bro-btn" aria-disabled="true">' + phone + 'Phone not shared</span>') +
           '</div></section>' +
+          ruleBox +
           '<section class="bro-box"><h3>Ask him about</h3><div class="bro-ask">' + b.ask.map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div></section>' +
           '<section class="bro-box"><h3>Committees</h3><div class="bro-ask">' + b.committees.map(function (a) { return '<span># ' + esc(a) + '</span>'; }).join('') + '</div></section>' +
           '<section class="bro-box"><h3><label for="bro-note">Your private notes</label></h3><textarea id="bro-note" placeholder="What you talked about, what to follow up on. Only you can see this, on this device."></textarea><p class="bro-saved" aria-live="polite"></p></section>';
@@ -502,6 +571,6 @@
     }
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

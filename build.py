@@ -502,13 +502,28 @@ def svg(k, size=22, sw=2):
 PRINCIPLES = ['Time Value', 'Best Performance of Duty', 'Perseverance', 'The Worth of Example', 'The Virtue of Patience', 'Talent Expression',
               'Economic Wisdom', 'The Value of Character', 'Kindly Attitudes', 'Pleasure in Work', 'The Worth of an Organization', 'The Dignity of Simplicity']
 RULE_ICON = '<path d="M3 8h18v8H3z"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/>'
+RECOG = [
+ dict(to=5,  by=3,  p=2, note='Kept the scholarship portal build moving through three rounds of fixes until every form worked.', when='2 days ago'),
+ dict(to=6,  by=1,  p=3, note='Showed up first and left last at the food drive, and the Sigma Beta Club members followed his lead.', when='Last week'),
+ dict(to=4,  by=2,  p=6, note='Got the chapter budget balanced and explained it in plain terms at the meeting.', when='Last week'),
+ dict(to=11, by=6,  p=4, note='Stayed with a Sigma Beta Club member on his college essay for weeks without rushing him.', when='2 weeks ago'),
+ dict(to=5,  by=10, p=5, note='Taught the coding workshop and made it fun for the young men.', when='3 weeks ago'),
+ dict(to=9,  by=4,  p=1, note='Ran the health fair table and followed up with every family afterward.', when='Last month'),
+ dict(to=6,  by=12, p=8, note='Has a good word for every Brother who walks in the door.', when='Last month'),
+ dict(to=3,  by=1,  p=0, note='Minutes out within a day of every meeting, all year.', when='Last month'),
+]
+def data_scripts():
+    return ('<script type="application/json" id="brothers-data">%s</script><script type="application/json" id="recog-data">%s</script>'
+            % (json.dumps(BROTHERS), json.dumps(dict(principles=PRINCIPLES, seed=RECOG, me=1))))
+
 def rule_strip():
     ticks = ''.join('<i></i>' for _ in PRINCIPLES)
-    return ('<a class="rule-strip" href="app-12-inch-rule.html" data-rule="%s">'
+    return ('<div class="rule-strip" data-rule="%s">'
             '<span class="rule-ticks" aria-hidden="true">%s</span>'
-            '<span class="rule-txt"><span class="rule-k">The 12 Inch Rule, inch <span data-rule-n>1</span> of 12</span>'
-            '<strong data-rule-name>%s</strong></span>'
-            '<span class="rule-all">See all 12</span></a>') % (esc(json.dumps(PRINCIPLES)).replace('"', '&quot;'), ticks, PRINCIPLES[0])
+            '<a class="rule-txt" href="app-12-inch-rule.html"><span class="rule-k">The 12 Inch Rule, inch <span data-rule-n>1</span> of 12</span>'
+            '<strong data-rule-name>%s</strong></a>'
+            '<span class="rule-acts"><a class="rule-btn" href="app-12-inch-rule.html#recognize">Recognize a Brother</a>'
+            '<a class="rule-all" href="app-12-inch-rule.html">See all 12</a></span></div>') % (esc(json.dumps(PRINCIPLES)).replace('"', '&quot;'), ticks, PRINCIPLES[0])
 
 def side_rule(root, active=False):
     """Add The 12 Inch Rule to the desktop sidebar of an app screen."""
@@ -535,11 +550,26 @@ def app_rule_page():
     tag_responsive(root, True); add(root, 'app'); side_rule(root, True)
     main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
     for k in list(main.find_all(True, recursive=False)): k.decompose()
-    rows = ''.join('<li><span class="inch-n">%d</span><span class="inch-name">%s</span><span class="inch-today" hidden>Today</span></li>' % (i + 1, esc(n)) for i, n in enumerate(PRINCIPLES))
-    main.append(BeautifulSoup('<div class="rule-page"><a class="bro-back" href="MembersDashboard.dc.html">'
+    rows = ''.join('<li><span class="inch-n">%d</span><span class="inch-body"><span class="inch-name">%s</span><span class="inch-count" data-inch-count></span></span><span class="inch-today" hidden>Today</span></li>' % (i + 1, esc(n)) for i, n in enumerate(PRINCIPLES))
+    bros = ''.join('<option value="%d">%s</option>' % (b['id'], esc(b['name'])) for b in BROTHERS if b['id'] != 1)
+    prin = ''.join('<option value="%d">%d. %s</option>' % (i, i + 1, esc(n)) for i, n in enumerate(PRINCIPLES))
+    main.append(BeautifulSoup('<div class="rule-page" data-rule-page><a class="bro-back" href="MembersDashboard.dc.html">'
         '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Home</a>'
-        '<header class="rule-hero"><h1>The 12 Inch Rule</h1><p>The 12 principles, one for each inch.</p></header>'
-        '<ol class="inches" data-inches>%s</ol></div>' % rows, 'html.parser'))
+        '<header class="rule-hero"><h1>The 12 Inch Rule</h1><p>The 12 principles, one for each inch. When a Brother lives one of them, recognize him for it.</p>'
+        '<button type="button" class="rule-open" aria-expanded="false" aria-controls="recognize">Recognize a Brother</button></header>'
+        '<p class="recog-ok" role="status" hidden></p>'
+        '<form class="recog-form" id="recognize" hidden novalidate><h2>Recognize a Brother</h2>'
+        '<p class="recog-hint">He will see who recognized him and why. So will the rest of the chapter.</p>'
+        '<label for="rc-bro">Which Brother?</label><select id="rc-bro" required><option value="">Choose a Brother</option>%s</select>'
+        '<label for="rc-p">Which principle did he live?</label><select id="rc-p" required>%s</select>'
+        '<label for="rc-note">What did he do?</label><textarea id="rc-note" required maxlength="240" aria-describedby="rc-left" placeholder="One or two sentences the chapter will read."></textarea>'
+        '<p class="recog-left" id="rc-left">240 characters left</p>'
+        '<p class="recog-err" role="alert" hidden></p>'
+        '<div class="recog-acts"><button type="submit" class="bro-btn primary">Send recognition</button><button type="button" class="bro-btn" data-recog-cancel>Cancel</button></div></form>'
+        '<ol class="inches" data-inches>%s</ol>'
+        '<section class="recog-feed" aria-labelledby="rf-h"><h2 id="rf-h">Recent recognitions</h2><ul class="recog-list" data-recog-list></ul></section>'
+        '</div>' % (bros, prin, rows), 'html.parser'))
+    root.append(BeautifulSoup(data_scripts(), 'html.parser'))
     tabs = tabs_html('Home'); add(tabs, 'app-tabs', 'm-only')
     return final_html(fix_urls(page('The 12 Inch Rule, Rho Kappa Sigma chapter app', css, str(root) + str(tabs), body_class='is-app')))
 
@@ -639,7 +669,7 @@ def app_brother_page():
     main.append(BeautifulSoup('<div class="bro-profile" data-brother-profile><a class="bro-back" href="MembersDirectory.dc.html">'
         '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Directory</a>'
         '<div class="bro-sheet"></div></div>', 'html.parser'))
-    root.append(BeautifulSoup('<script type="application/json" id="brothers-data">%s</script>' % json.dumps(BROTHERS), 'html.parser'))
+    root.append(BeautifulSoup(data_scripts(), 'html.parser'))
     tabs = tabs_html('Directory'); add(tabs, 'app-tabs', 'm-only')
     body = str(root) + str(tabs)
     return final_html(fix_urls(page('Brother profile, Rho Kappa Sigma chapter app', css, body, body_class='is-app')))
