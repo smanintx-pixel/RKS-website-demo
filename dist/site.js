@@ -430,6 +430,19 @@
   }
 
 
+  /* ---- chapter app: account menu and sign out ---- */
+  function account() {
+    $$('[data-signout]').forEach(function (a) { a.addEventListener('click', function () { try { sessionStorage.clear(); } catch (e) {} }); });
+    var accts = $$('.acct');
+    var close = function (a, refocus) { var b = $('.acct-btn', a), m = $('.acct-menu', a); if (m.hidden) return; m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (refocus) b.focus(); };
+    accts.forEach(function (a) {
+      var b = $('.acct-btn', a), m = $('.acct-menu', a);
+      b.addEventListener('click', function () { var open = m.hidden; accts.forEach(function (o) { close(o); }); if (open) { m.hidden = false; b.setAttribute('aria-expanded', 'true'); } });
+      a.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(a, true); });
+    });
+    if (accts.length) doc.addEventListener('click', function (e) { accts.forEach(function (a) { if (!a.contains(e.target)) close(a); }); });
+  }
+
   /* ---- chapter app: recognitions under The 12 Inch Rule ---- */
   function recogStore() {
     var el = $('#recog-data'), bel = $('#brothers-data'); if (!el || !bel) return null;
@@ -571,6 +584,6 @@
     }
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

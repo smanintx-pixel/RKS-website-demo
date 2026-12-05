@@ -525,6 +525,30 @@ def rule_strip():
             '<span class="rule-acts"><a class="rule-btn" href="app-12-inch-rule.html#recognize">Recognize a Brother</a>'
             '<a class="rule-all" href="app-12-inch-rule.html">See all 12</a></span></div>') % (esc(json.dumps(PRINCIPLES)).replace('"', '&quot;'), ticks, PRINCIPLES[0])
 
+SEAL = '/_blob/3f8f7c7bf20d8008f75477e1fdc6fe8c'
+ACCT_N = [0]
+def acct_html(extra=''):
+    """Phone account button: Profile, Chapter website, Sign out."""
+    ACCT_N[0] += 1; mid = 'acct-menu-%d' % ACCT_N[0]
+    return ('<div class="acct %s"><button type="button" class="acct-btn" aria-haspopup="true" aria-expanded="false" aria-controls="%s" aria-label="Your account, Bro. Sample Adams"><span aria-hidden="true">BR</span></button>'
+            '<div class="acct-menu" id="%s" hidden><a href="MembersProfile.dc.html">Profile</a><a href="Main.dc.html">Chapter website</a><a href="Main.dc.html" data-signout>Sign out</a></div></div>') % (extra, mid, mid)
+
+def side_exit(root):
+    """Sidebar: a labeled way back to the public site, and a sign out that works."""
+    for aside in root.find_all('aside'):
+        if aside.find(attrs={'data-site-link': True}): continue
+        gm = next((a for a in aside.find_all('a') if a.get_text(' ', strip=True).startswith('Chat in GroupMe')), None)
+        prof = next((a for a in aside.find_all('a') if 'Sign out' in a.get_text()), None)
+        if not gm or not prof: continue
+        st = gm.get('style', '')
+        web = BeautifulSoup('<a data-site-link href="Main.dc.html" style="%s"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><span>Chapter website</span></a>' % st, 'html.parser')
+        gm.insert_before(web)
+        if prof:
+            for sp in prof.find_all('span'):
+                if sp.string and 'Sign out' in sp.string: sp.string = 'View profile'
+            out = BeautifulSoup('<a data-signout href="Main.dc.html" style="%s"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg><span>Sign out</span></a>' % st, 'html.parser')
+            prof.insert_after(out)
+
 def side_rule(root, active=False):
     """Add The 12 Inch Rule to the desktop sidebar of an app screen."""
     for aside in root.find_all('aside'):
@@ -547,7 +571,7 @@ def side_rule(root, active=False):
 def app_rule_page():
     soup, root, css, title, script = load('MembersDirectory')
     for note in root.find_all(attrs={'role': 'note'}): note.extract()
-    tag_responsive(root, True); add(root, 'app'); side_rule(root, True)
+    tag_responsive(root, True); add(root, 'app'); side_rule(root, True); side_exit(root)
     main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
     for k in list(main.find_all(True, recursive=False)): k.decompose()
     rows = ''.join('<li><span class="inch-n">%d</span><span class="inch-body"><span class="inch-name">%s</span><span class="inch-count" data-inch-count></span></span><span class="inch-today" hidden>Today</span></li>' % (i + 1, esc(n)) for i, n in enumerate(PRINCIPLES))
@@ -569,6 +593,7 @@ def app_rule_page():
         '<ol class="inches" data-inches>%s</ol>'
         '<section class="recog-feed" aria-labelledby="rf-h"><h2 id="rf-h">Recent recognitions</h2><ul class="recog-list" data-recog-list></ul></section>'
         '</div>' % (bros, prin, rows), 'html.parser'))
+    main.find(class_='rule-page').insert(0, BeautifulSoup(acct_html('m-only acct-float'), 'html.parser'))
     root.append(BeautifulSoup(data_scripts(), 'html.parser'))
     tabs = tabs_html('Home'); add(tabs, 'app-tabs', 'm-only')
     return final_html(fix_urls(page('The 12 Inch Rule, Rho Kappa Sigma chapter app', css, str(root) + str(tabs), body_class='is-app')))
@@ -586,6 +611,7 @@ def welcome_html(feed_id, hid):
             '<span class="welcome-badge">%s Financial for 2026</span>'
             '<p class="welcome-lead">Your private home for Rho Kappa Sigma: chapter updates, your committees, the Brother directory and your dues, in one place.</p>'
             '<a class="welcome-cta" href="#%s">Read the 3 new updates</a>'
+            '<img class="welcome-seal" src="' + SEAL + '" alt="" aria-hidden="true" width="129" height="128">'
             '</div>%s<nav class="tiles" aria-label="At a glance">%s</nav></section>') % (hid, hid, svg('check', 16, 2.6), feed_id, rule_strip(), t)
 
 def app_welcome(soup, root, mroot):
@@ -663,12 +689,13 @@ def app_directory_cards(soup, root):
 def app_brother_page():
     soup, root, css, title, script = load('MembersDirectory')
     for note in root.find_all(attrs={'role': 'note'}): note.extract()
-    tag_responsive(root, True); add(root, 'app'); side_rule(root)
+    tag_responsive(root, True); add(root, 'app'); side_rule(root); side_exit(root)
     main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
     for k in list(main.find_all(True, recursive=False)): k.decompose()
     main.append(BeautifulSoup('<div class="bro-profile" data-brother-profile><a class="bro-back" href="MembersDirectory.dc.html">'
         '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Directory</a>'
         '<div class="bro-sheet"></div></div>', 'html.parser'))
+    main.find(class_='bro-profile').insert(0, BeautifulSoup(acct_html('m-only acct-float'), 'html.parser'))
     root.append(BeautifulSoup(data_scripts(), 'html.parser'))
     tabs = tabs_html('Directory'); add(tabs, 'app-tabs', 'm-only')
     body = str(root) + str(tabs)
@@ -761,7 +788,10 @@ def build():
             top = main.find(True, recursive=False)
             if top and 'border-bottom' in (top.get('style') or ''): add(top, 'app-top')
         if name == 'MembersDirectory': app_directory_cards(soup, root)
-        side_rule(root)
+        side_rule(root); side_exit(root)
+        if main:
+            t2 = main.find(class_='app-top')
+            if t2: t2.append(BeautifulSoup(acct_html('m-only acct-top'), 'html.parser'))
         body = ''
         if name in MOBILE:
             msoup, mroot, mcss, *_ = load(MOBILE[name])
@@ -770,6 +800,9 @@ def build():
             if nav: nav.extract()
             add(mroot, 'm-only', 'app-m'); add(root, 'd-only')
             if name == 'MembersDashboard': app_welcome(soup, root, mroot)
+            mcol = mroot.find('div'); mhead = mcol.find('div') if mcol else None
+            mav = next((x for x in (mhead.find_all('span') if mhead else []) if x.get_text(strip=True) == 'BR'), None)
+            if mav: mav.replace_with(BeautifulSoup(acct_html(), 'html.parser'))
             if not mroot.find('h1'):
                 dh = root.find('h1')
                 h = msoup.new_tag('h1'); add(h, 'sr-only'); h.string = dh.get_text(' ', strip=True) if dh else 'Chapter app'

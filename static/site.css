@@ -313,7 +313,7 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 .welcome-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:30px 32px 32px;border-radius:22px;color:var(--rks-white);
   background:linear-gradient(135deg,#1d63b3 0%,var(--rks-blue) 38%,var(--rks-blue-dark) 78%,#0a2547 100%)}
 .welcome-hero::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.9) 1.4px,transparent 1.6px);background-size:20px 20px;opacity:.16;-webkit-mask-image:linear-gradient(115deg,#000 0%,transparent 60%);mask-image:linear-gradient(115deg,#000 0%,transparent 60%)}
-.welcome-hero::after{content:"";position:absolute;right:-70px;top:-90px;width:260px;height:260px;border-radius:50%;border:34px solid rgba(255,255,255,.10);z-index:-1}
+.welcome-seal{position:absolute;right:28px;top:50%;width:236px;height:auto;transform:translateY(-50%);opacity:.16;z-index:-1;pointer-events:none;-webkit-user-select:none;user-select:none}
 .welcome-h{margin:0;font-family:var(--rks-display);font-weight:800;font-size:44px;font-size-adjust:0.64;line-height:1.02;letter-spacing:.01em;text-wrap:balance}
 .welcome-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--rks-white);color:var(--rks-blue);font-size:13px;font-weight:700}
 .welcome-lead{margin:0;max-width:34em;font-size:16px;line-height:1.55;color:var(--rks-white)}
@@ -477,3 +477,20 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 .bro-recogs small{display:block;font-size:13px;color:var(--rks-ink-3)}
 .rule-strip .rule-btn.tap,.rule-strip .rule-all.tap{margin:0}
 .rule-strip .rule-all{display:inline-flex;align-items:center;min-height:44px}
+
+/* ---------- chapter app: account menu on phones, way back to the site ---------- */
+.acct{position:relative;flex:none}
+.acct-btn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
+.acct-btn span{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--rks-blue);color:var(--rks-white);font-size:12px;font-weight:700}
+.acct-btn:focus-visible{outline:3px solid var(--rks-blue);outline-offset:2px}
+.acct-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:200px;padding:6px;border-radius:14px;background:var(--rks-white);border:1px solid var(--rks-line);box-shadow:0 12px 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.acct-menu[hidden]{display:none}
+.acct-menu a{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:10px;color:var(--rks-ink);font-size:16px;font-weight:600;text-decoration:none}
+.acct-menu a:hover,.acct-menu a:focus-visible{background:var(--rks-pale);outline:none}
+.acct-menu a:focus-visible{box-shadow:inset 0 0 0 2px var(--rks-blue)}
+.acct-menu a[data-signout]{border-top:1px solid var(--rks-line);border-radius:0 0 10px 10px;color:var(--rks-blue)}
+.acct-top{margin-left:auto}
+.acct-float{position:absolute;right:14px;top:6px}
+.rule-page,.bro-profile{position:relative}
+@media (max-width:820px){.welcome-seal{width:150px;right:12px;top:auto;bottom:12px;transform:none;opacity:.14}}
+.acct-menu a.tap{margin:0}
