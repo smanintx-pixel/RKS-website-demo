@@ -17,7 +17,7 @@ SLUG = {
     'MembersCommitteesBrowse': 'app-committees', 'MembersDirectory': 'app-directory',
     'MembersDocuments': 'app-documents', 'MembersCalendar': 'app-calendar', 'MembersDues': 'app-dues',
     'MembersDuesPay': 'app-pay-dues', 'MembersProfile': 'app-profile', 'MembersLimited': 'app-limited',
-    'MembersAdminRoster': 'app-admin-roster', 'MembersHomeMobile': 'app-home', 'MembersCommitteeMobile': 'app-committee',
+    'MembersAdminRoster': 'app-admin-roster', 'MembersBrother': 'app-brother', 'MembersHomeMobile': 'app-home', 'MembersCommitteeMobile': 'app-committee',
 }
 PUBLIC = ['Main', 'History', 'Officers', 'Connected', 'Events', 'Gallery', 'Directory', 'BiggerBetterBusiness',
           'Education', 'Scholarship', 'ScholarshipApply', 'SocialAction', 'SigmaBetaClub', 'Donate', 'Contact', 'Social']
@@ -533,6 +533,73 @@ def app_welcome(soup, root, mroot):
             a2.parent['id'] = 'feed-m'
             head.insert_after(BeautifulSoup(welcome_html('feed-m', 'welcome-m'), 'html.parser'))
 
+
+BROTHERS = [
+ dict(id=1,  name='Bro. Sample Adams',   office='President',                  committees=['Technology','Sigma Beta Club'], work='Federal IT program manager', city='Ashburn',       since=2016, ask=['Mentoring','Career moves'], email='president@example.org', phone='555-0101'),
+ dict(id=2,  name='Bro. Sample Brooks',  office='1st Vice President',         committees=['Education'],                    work='High school counselor',      city='Leesburg',      since=2017, ask=['College planning','Scholarships'], email='vicepresident@example.org', phone=''),
+ dict(id=3,  name='Bro. Sample Carter',  office='Secretary',                  committees=['Social Action','Education'],    work='Attorney',                   city='Sterling',      since=2016, ask=['Wills and estates','Small claims'], email='secretary@example.org', phone='555-0102'),
+ dict(id=4,  name='Bro. Sample Davis',   office='Treasurer',                  committees=['Bigger and Better Business'],   work='CPA',                        city='Brambleton',    since=2018, ask=['Taxes','Budgeting'], email='treasurer@example.org', phone=''),
+ dict(id=5,  name='Bro. Sample Evans',   office='Education Chair',            committees=['Technology'],                   work='Software engineer',          city='South Riding',  since=2019, ask=['Coding','Interview prep'], email='education@example.org', phone='555-0103'),
+ dict(id=6,  name='Bro. Sample Foster',  office='Social Action Director',     committees=['Sigma Beta Club','Social Action'], work='Pastor',                  city='Purcellville',  since=2016, ask=['Community outreach','Public speaking'], email='socialaction@example.org', phone=''),
+ dict(id=7,  name='Bro. Sample Grant',   office='',                           committees=['Membership'],                   work='Real estate agent',          city='Ashburn',       since=2020, ask=['Home buying','Investment property'], email='grant@example.org', phone='555-0104'),
+ dict(id=8,  name='Bro. Sample Harris',  office='',                           committees=['Bigger and Better Business'],   work='Restaurant owner',           city='Leesburg',      since=2021, ask=['Starting a business','Catering'], email='harris@example.org', phone=''),
+ dict(id=9,  name='Bro. Sample Irving',  office='',                           committees=['Scholarship','Education'],      work='Nurse practitioner',         city='Sterling',      since=2017, ask=['Health careers','Wellness'], email='irving@example.org', phone='555-0105'),
+ dict(id=10, name='Bro. Sample Jenkins', office='',                           committees=['Technology'],                   work='Cybersecurity analyst',      city='Herndon',       since=2022, ask=['Security clearances','Certifications'], email='jenkins@example.org', phone=''),
+ dict(id=11, name='Bro. Sample King',    office='',                           committees=['Sigma Beta Club'],              work='Middle school teacher',      city='Lansdowne',     since=2019, ask=['Youth mentoring','Coaching'], email='king@example.org', phone='555-0106'),
+ dict(id=12, name='Bro. Sample Lewis',   office='',                           committees=['Social Action','Membership'],   work='Financial advisor',          city='Ashburn',       since=2018, ask=['Retirement planning','Insurance'], email='lewis@example.org', phone=''),
+]
+FILTERS = ['Officers', 'Technology', 'Education', 'Sigma Beta Club', 'Bigger and Better Business', 'Social Action', 'Scholarship', 'Membership']
+def initials(n): parts = n.replace('Bro. ', '').split(); return (parts[-1][0] + parts[0][0]) if len(parts) > 1 else n[:2]
+def esc(t): return t.replace('&', '&amp;').replace('<', '&lt;')
+
+def directory_body():
+    chips = '<button type="button" class="chip" aria-pressed="true" data-f="">All Brothers</button>' + ''.join('<button type="button" class="chip" aria-pressed="false" data-f="%s">%s</button>' % (esc(f), esc(f)) for f in FILTERS)
+    cards = ''
+    for i, b in enumerate(BROTHERS):
+        tags = ' '.join(['Officers'] if b['office'] else []) 
+        cards += ('<a class="bro-card shape-%d" href="MembersBrother.dc.html#%d" data-tags="%s" data-text="%s">'
+                  '<span class="bro-av av-%d" aria-hidden="true">%s</span>'
+                  '<span class="bro-main"><span class="bro-name">%s</span><span class="bro-role">%s</span>'
+                  '<span class="bro-work">%s · %s</span></span>'
+                  '<span class="bro-tags">%s</span></a>') % (
+            i % 4, b['id'], esc('|'.join(b['committees'] + (['Officers'] if b['office'] else []))),
+            esc(' '.join([b['name'], b['office'], b['work'], b['city']] + b['committees'] + b['ask']).lower()),
+            i % 4, initials(b['name']), esc(b['name']), esc(b['office'] or 'Brother since %d' % b['since']),
+            esc(b['work']), esc(b['city']),
+            ''.join('<span class="bro-tag">%s</span>' % esc(c) for c in b['committees']))
+    return ('<div class="bro-wrap"><div class="bro-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'
+            '<input type="search" aria-label="Search Brothers" placeholder="Search by name, work, city or what to ask about"></div>'
+            '<div class="chiprow bro-chips" role="group" aria-label="Filter Brothers">%s</div>'
+            '<p class="bro-count" aria-live="polite"></p><div class="bro-grid">%s</div>'
+            '<p class="bro-empty" hidden>No Brothers match. Try a different word or choose All Brothers.</p>'
+            '<p class="bro-note">Each Brother chooses what he shares. Member numbers are never shown.</p></div>') % (chips, cards)
+
+def app_directory_cards(soup, root):
+    main = root.find('main')
+    kids = [k for k in main.find_all(True, recursive=False)]
+    top = main.find(class_='app-top')
+    for k in kids:
+        if k is not top: k.decompose()
+    srch = top.find('div', style=re.compile('min-width:240px'))
+    if srch: srch.decompose()
+    top.find('span').string = 'Financial Brothers of the chapter · %d' % len(BROTHERS)
+    top.insert_after(BeautifulSoup(directory_body(), 'html.parser'))
+    root.append(BeautifulSoup('<script type="application/json" id="brothers-data">%s</script>' % json.dumps(BROTHERS), 'html.parser'))
+
+def app_brother_page():
+    soup, root, css, title, script = load('MembersDirectory')
+    for note in root.find_all(attrs={'role': 'note'}): note.extract()
+    tag_responsive(root, True); add(root, 'app')
+    main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
+    for k in list(main.find_all(True, recursive=False)): k.decompose()
+    main.append(BeautifulSoup('<div class="bro-profile" data-brother-profile><a class="bro-back" href="MembersDirectory.dc.html">'
+        '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Directory</a>'
+        '<div class="bro-sheet"></div></div>', 'html.parser'))
+    root.append(BeautifulSoup('<script type="application/json" id="brothers-data">%s</script>' % json.dumps(BROTHERS), 'html.parser'))
+    tabs = tabs_html('Directory'); add(tabs, 'app-tabs', 'm-only')
+    body = str(root) + str(tabs)
+    return final_html(fix_urls(page('Brother profile, Rho Kappa Sigma chapter app', css, body, body_class='is-app')))
+
 def tabs_html(active):
     soup, root, *_ = load('MembersHomeMobile')
     nav = root.find('nav', attrs={'aria-label': 'Tabs'})
@@ -619,7 +686,7 @@ def build():
         if main:
             top = main.find(True, recursive=False)
             if top and 'border-bottom' in (top.get('style') or ''): add(top, 'app-top')
-        if name == 'MembersDirectory': app_directory(soup, root)
+        if name == 'MembersDirectory': app_directory_cards(soup, root)
         body = ''
         if name in MOBILE:
             msoup, mroot, mcss, *_ = load(MOBILE[name])
@@ -642,6 +709,7 @@ def build():
         add(tabs, 'app-tabs', 'm-only')
         body += str(tabs)
         open(os.path.join(DIST, SLUG[name] + '.html'), 'w', encoding='utf-8').write(final_html(fix_urls(page(title, css, body, body_class='is-app'))))
+    open(os.path.join(DIST, 'app-brother.html'), 'w', encoding='utf-8').write(app_brother_page())
     # netlify extras
     open(os.path.join(DIST, '_headers'), 'w').write('/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/assets/*\n  Cache-Control: public, max-age=604800\n')
     open(os.path.join(DIST, '_redirects'), 'w').write('/home /index.html 301\n/members /member-login.html 301\n/app /app-home.html 301\n')

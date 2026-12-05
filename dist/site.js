@@ -429,6 +429,61 @@
     if (fresh) ws.forEach(function (w) { $$('.tile', w).forEach(function (t, k) { t.style.setProperty('--k', k); }); w.classList.add('enter'); });
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); }
+
+  /* ---- chapter app: Brother directory filters and profile ---- */
+  function brothers() {
+    var dataEl = $('#brothers-data'); if (!dataEl) return;
+    var list; try { list = JSON.parse(dataEl.textContent); } catch (e) { return; }
+    var grid = $('.bro-grid');
+    if (grid) {
+      var input = $('.bro-search input'), chips = $$('.bro-chips .chip'), count = $('.bro-count'), empty = $('.bro-empty'), f = '';
+      var cards = $$('.bro-card', grid);
+      var apply = function () {
+        var q = (input.value || '').trim().toLowerCase(), n = 0;
+        cards.forEach(function (c) {
+          var ok = (!f || c.getAttribute('data-tags').split('|').indexOf(f) > -1) && (!q || c.getAttribute('data-text').indexOf(q) > -1);
+          c.hidden = !ok; if (ok) n++;
+        });
+        count.textContent = n + (n === 1 ? ' Brother' : ' Brothers') + (f ? ' · ' + f : '') + (q ? ' matching “' + input.value.trim() + '”' : '');
+        empty.hidden = n > 0;
+      };
+      input.addEventListener('input', apply);
+      chips.forEach(function (ch) { ch.addEventListener('click', function () { f = ch.getAttribute('data-f'); chips.forEach(function (o) { o.setAttribute('aria-pressed', o === ch ? 'true' : 'false'); }); apply(); }); });
+      apply();
+    }
+    var prof = $('[data-brother-profile]');
+    if (prof) {
+      var render = function () {
+        var id = parseInt((location.hash || '#1').slice(1), 10) || 1;
+        var b = list.filter(function (x) { return x.id === id; })[0] || list[0];
+        var k = (list.indexOf(b)) % 4;
+        var ini = (function (n) { var p = n.replace('Bro. ', '').split(' '); return p.length > 1 ? p[p.length - 1][0] + p[0][0] : n.slice(0, 2); })(b.name);
+        var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+        var ic = function (d) { return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+        var mail = ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), phone = ic('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'), chat = ic('<path d="M4 5h16v11H8l-4 4z"/>');
+        var key = 'rks-note-' + b.id, note = '';
+        try { note = localStorage.getItem(key) || ''; } catch (e) {}
+        $('.bro-sheet', prof).innerHTML =
+          '<section class="bro-hero" aria-labelledby="bro-h"><span class="bro-av av-' + k + '" aria-hidden="true">' + ini + '</span><div>' +
+          '<h1 id="bro-h">' + esc(b.name) + '</h1><p>' + esc(b.office || 'Brother') + ' · ' + esc(b.work) + '</p>' +
+          '<div class="bro-pills"><span class="bro-pill">Financial for 2026</span><span class="bro-pill">' + esc(b.city) + '</span><span class="bro-pill">Rho Kappa Sigma since ' + b.since + '</span></div></div></section>' +
+          '<section class="bro-box"><h3>Get in touch</h3><div class="bro-actions">' +
+          '<a class="bro-btn primary" href="mailto:' + esc(b.email) + '">' + mail + 'Email</a>' +
+          (b.phone ? '<a class="bro-btn" href="tel:' + esc(b.phone) + '">' + phone + 'Call</a><a class="bro-btn" href="sms:' + esc(b.phone) + '">' + chat + 'Text</a>'
+                   : '<span class="bro-btn" aria-disabled="true">' + phone + 'Phone not shared</span>') +
+          '</div></section>' +
+          '<section class="bro-box"><h3>Ask him about</h3><div class="bro-ask">' + b.ask.map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div></section>' +
+          '<section class="bro-box"><h3>Committees</h3><div class="bro-ask">' + b.committees.map(function (a) { return '<span># ' + esc(a) + '</span>'; }).join('') + '</div></section>' +
+          '<section class="bro-box"><h3><label for="bro-note">Your private notes</label></h3><textarea id="bro-note" placeholder="What you talked about, what to follow up on. Only you can see this, on this device."></textarea><p class="bro-saved" aria-live="polite"></p></section>';
+        var ta = $('#bro-note'), saved = $('.bro-saved', prof), t;
+        ta.value = note;
+        ta.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { try { localStorage.setItem(key, ta.value); saved.textContent = 'Saved on this device'; } catch (e) { saved.textContent = 'Could not save on this device'; } }, 400); });
+        document.title = b.name + ', Rho Kappa Sigma chapter app';
+      };
+      render(); window.addEventListener('hashchange', render);
+    }
+  }
+
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

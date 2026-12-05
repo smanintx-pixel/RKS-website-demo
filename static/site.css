@@ -344,3 +344,55 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 .js .welcome.enter .tile{animation:wl-in .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--k) * 70ms + 250ms)}
 @keyframes wl-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.js .welcome.enter .welcome-hero,.js .welcome.enter .tile{animation:none}}
+
+/* ---------- chapter app: Brother directory (cards) ---------- */
+.bro-wrap{display:flex;flex-direction:column;gap:14px;padding:22px 32px 40px}
+.bro-search{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:48px;border-radius:999px;background:var(--rks-white);border:1.5px solid var(--rks-gray);color:var(--rks-ink-2)}
+.bro-search input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:16px;background:transparent;color:var(--rks-ink)}
+.bro-search:focus-within{border-color:var(--rks-blue);box-shadow:0 0 0 3px rgba(22,79,144,.18)}
+.bro-chips .chip{min-height:40px}
+.bro-count{margin:0;font-size:14px;color:var(--rks-ink-2)}
+.bro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bro-card{display:flex;flex-direction:column;gap:12px;padding:18px;text-decoration:none;color:var(--rks-ink);border:1.5px solid var(--rks-line);background:linear-gradient(165deg,var(--rks-white) 0%,var(--rks-pale) 100%);transition:border-color .15s ease,box-shadow .15s ease}
+.bro-card:hover{border-color:var(--rks-blue);box-shadow:0 8px 22px rgba(16,40,80,.14)}
+.bro-card:focus-visible{outline:3px solid var(--rks-blue);outline-offset:2px}
+.shape-0{border-radius:8px 26px 26px 26px}.shape-1{border-radius:26px 26px 8px 26px}.shape-2{border-radius:26px 8px 26px 26px}.shape-3{border-radius:26px 26px 26px 8px}
+.bro-card{position:relative}
+.bro-card>.bro-av{position:absolute;top:18px;left:18px}
+.bro-main{display:flex;flex-direction:column;gap:2px;min-height:52px;padding-left:66px}
+.bro-name{font-family:var(--rks-display);font-weight:800;font-size:22px;font-size-adjust:0.6;line-height:1.1}
+.bro-role{font-size:14px;font-weight:700;color:var(--rks-blue)}
+.bro-work{font-size:13px;color:var(--rks-ink-2)}
+.bro-av{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;font-weight:800;font-size:17px;letter-spacing:.02em;color:var(--rks-white);box-shadow:0 0 0 3px var(--rks-white),0 4px 10px rgba(16,40,80,.2)}
+.av-0{background:linear-gradient(150deg,#2a72c4,var(--rks-blue))}.av-1{background:linear-gradient(150deg,var(--rks-blue-dark),#0a2547)}
+.av-2{background:linear-gradient(150deg,#2b3542,var(--rks-black))}.av-3{background:linear-gradient(150deg,#e0e1df,var(--rks-gray));color:var(--rks-black)}
+.bro-tags{display:flex;flex-wrap:wrap;gap:6px}
+.bro-tag{padding:4px 10px;border-radius:999px;background:var(--rks-white);border:1px solid var(--rks-line);font-size:12px;font-weight:600;color:var(--rks-ink)}
+.bro-empty{margin:20px 0;text-align:center;color:var(--rks-ink-2)}
+.bro-note{margin:6px 0 0;font-size:13px;color:var(--rks-ink-2)}
+@media (max-width:1100px){.bro-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.bro-wrap{padding:14px 14px 24px}.bro-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- chapter app: Brother profile ---------- */
+.bro-profile{display:flex;flex-direction:column;gap:14px;max-width:760px;width:100%;padding:22px 32px 40px;box-sizing:border-box}
+.bro-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;align-self:flex-start;color:var(--rks-blue);font-weight:700;text-decoration:none}
+.bro-sheet{display:flex;flex-direction:column;gap:14px}
+.bro-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:20px;align-items:center;padding:26px;border-radius:24px;color:var(--rks-white);background:linear-gradient(135deg,#1d63b3 0%,var(--rks-blue) 40%,var(--rks-blue-dark) 80%,#0a2547 100%)}
+.bro-hero::after{content:"";position:absolute;right:-60px;bottom:-80px;width:220px;height:220px;border-radius:50%;border:30px solid rgba(255,255,255,.1);z-index:-1}
+.bro-hero .bro-av{width:92px;height:92px;font-size:30px;flex:none}
+.bro-hero h1{margin:0;font-family:var(--rks-display);font-weight:800;font-size:40px;font-size-adjust:0.62;line-height:1.02}
+.bro-hero p{margin:4px 0 0;font-size:15px}
+.bro-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bro-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--rks-white);color:var(--rks-blue);font-size:12px;font-weight:700}
+.bro-box{padding:20px 22px;border-radius:20px;background:var(--rks-white);border:1.5px solid var(--rks-line)}
+.bro-box h3{margin:0 0 10px;font-size:16px;font-weight:700}
+.bro-actions{display:flex;flex-wrap:wrap;gap:10px}
+.bro-btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1.5px solid var(--rks-blue);background:var(--rks-white);color:var(--rks-blue);font:inherit;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
+.bro-btn.primary{background:var(--rks-blue);color:var(--rks-white)}
+.bro-btn[aria-disabled="true"]{border-color:var(--rks-gray);color:var(--rks-muted);cursor:default}
+.bro-ask{display:flex;flex-wrap:wrap;gap:8px}
+.bro-ask span{padding:7px 13px;border-radius:999px;background:var(--rks-pale);border:1px solid var(--rks-line);font-size:14px;font-weight:600}
+.bro-box textarea{width:100%;min-height:96px;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid var(--rks-gray);font:inherit;font-size:15px;resize:vertical}
+.bro-saved{min-height:1.2em;margin:6px 0 0;font-size:13px;color:var(--rks-ink-2)}
+@media (max-width:820px){.bro-profile{padding:12px 14px 24px}.bro-hero{flex-direction:column;align-items:flex-start;padding:22px}.bro-hero h1{font-size:34px}}
+.bro-chips{display:flex;gap:8px}
