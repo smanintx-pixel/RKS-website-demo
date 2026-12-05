@@ -12,3 +12,5 @@ click-through of the chapter app screens. Content is sample content.
   (needs the `beautifulsoup4` and `Pillow` packages).
 
 Nothing on the site sends email, takes payment or signs anyone in.
+
+Live demo: https://stunning-faloodeh-844955.netlify.app
