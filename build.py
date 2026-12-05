@@ -219,6 +219,51 @@ def page(title, css, body, extra_script='', desc=DESC, body_class=''):
                 title, desc, ASSET['3f8f7c7bf20d8008f75477e1fdc6fe8c'], css.strip(),
                 ' class="%s"' % body_class if body_class else '', body, extra_script)
 
+
+ARROW = ' <span aria-hidden="true">↗</span>'
+FOOTER_COLS = [
+    ('Explore', [('Main', 'Home'), ('History', 'Our History'), ('Officers', 'Executive Board'), ('Connected', 'Connected'),
+                 ('Events', 'Events'), ('Gallery', 'Photo Gallery')]),
+    ('Programs', [('BiggerBetterBusiness', 'Bigger and Better Business'), ('Directory', 'Business Directory'),
+                  ('Education', 'Education'), ('Scholarship', 'Scholarship'), ('SocialAction', 'Social Action'),
+                  ('SigmaBetaClub', 'Sigma Beta Club')]),
+    ('Get involved', [('Contact', 'Join or contact us'), ('Donate', 'Donate'), ('Social', 'SocialBlu'), ('Members', 'Member login')]),
+    ('Affiliates', [('https://phibetasigma1914.org', 'Phi Beta Sigma Fraternity, Inc.'), ('https://pbseast.org', 'Eastern Region'),
+                    ('https://zphib1920.org', 'Zeta Phi Beta Sorority, Inc.'),
+                    ('https://www.facebook.com/rhokappasigma1914', 'Facebook'), ('https://www.instagram.com/rhokappasigma1914', 'Instagram')]),
+]
+def footer_html():
+    cols = ''
+    for head, links in FOOTER_COLS:
+        items = ''
+        for target, text in links:
+            if target.startswith('http'):
+                items += '<a href="%s" target="_blank" rel="noopener">%s%s</a>' % (target, text, ARROW)
+            else:
+                items += '<a href="%s.dc.html">%s</a>' % (target, text)
+        cols += '<div class="sf-col"><h2 class="sf-head">%s</h2>%s</div>' % (head, items)
+    return ('<footer class="site-foot on-blue px">'
+            '<div class="sf-grid">'
+            '<div class="sf-brand">'
+            '<img src="/_blob/3f8f7c7bf20d8008f75477e1fdc6fe8c" alt="Rho Kappa Sigma Alumni Chapter logo" width="64" height="64">'
+            '<p class="sf-name">Rho Kappa Sigma Alumni Chapter</p>'
+            '<p class="sf-desc">An alumni chapter of Phi Beta Sigma Fraternity, Inc., serving Loudoun County, Virginia through Brotherhood, Scholarship and Service.</p>'
+            '<p class="sf-motto">Culture For Service and Service For Humanity.</p>'
+            '</div>%s</div>'
+            '<div class="sf-base"><span>© 2026 Rho Kappa Sigma Alumni Chapter · Phi Beta Sigma Fraternity, Inc. · P.O. Box 377, Ashburn, VA 20146</span>'
+            '<a href="Main.dc.html">Back to home</a></div>'
+            '</footer>') % cols
+
+def do_footer(root):
+    for el in root.find_all('nav', attrs={'data-sitemap': True}): el.extract()
+    old = root.find_all('footer')
+    new = BeautifulSoup(footer_html(), 'html.parser').find('footer')
+    if old:
+        old[-1].replace_with(new)
+        for o in old[:-1]: o.extract()
+    else:
+        root.append(new)
+
 # ------------------------------------------------------------------ page-specific
 def officers(soup, root, script):
     people = re.findall(r"\{ name: '([^']*)', title: '([^']*)', initials: '([^']*)', email: '([^']*)', photo: \"([^\"]*)\" \}", script)
@@ -338,7 +383,7 @@ def build():
     for name in PUBLIC:
         soup, root, css, title, script = load(name)
         if name == 'Officers': root = officers(soup, root, script); soup = BeautifulSoup('', 'html.parser')
-        do_banner(soup, root, name, banner); do_header(soup, root, name)
+        do_banner(soup, root, name, banner); do_header(soup, root, name); do_footer(root)
         if name == 'Main': home_slides(soup, root)
         if name == 'Gallery': gallery(soup, root)
         if name == 'Directory': directory(soup, root)
