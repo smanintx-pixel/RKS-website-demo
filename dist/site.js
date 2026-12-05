@@ -275,6 +275,38 @@
     if (back) back.addEventListener('click', function (e) { e.preventDefault(); b.hidden = true; a.hidden = false; if (email) email.focus(); });
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); }
+
+  /* ---- chapter app: join a committee ---- */
+  function committees() {
+    var banner = $('[data-join-banner]'); if (!banner) return;
+    var title = $('[data-join-title]', banner), undo = $('[data-join-undo]', banner), mine = $$('[data-my-count]'), last = null;
+    function bump(el, d) { if (!el) return; el.textContent = el.textContent.replace(/(\d+)/, function (n) { return String(parseInt(n, 10) + d); }); }
+    function setJoined(btn, on) {
+      var card = btn.closest('article'), count = card && $('[data-join-count]', card);
+      btn.__joined = on;
+      btn.textContent = on ? 'Joined ✓' : 'Join';
+      btn.style.background = on ? '#FFFFFF' : '#164f90';
+      btn.style.color = on ? '#164f90' : '#FFFFFF';
+      btn.style.boxShadow = on ? 'inset 0 0 0 1.5px #164f90' : 'none';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      bump(count, on ? 1 : -1); mine.forEach(function (m) { bump(m, on ? 1 : -1); });
+    }
+    $$('[data-join]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.__joined) return;
+        setJoined(btn, true); last = btn;
+        title.textContent = 'Success! You’ve joined the ' + btn.getAttribute('data-join') + ' Committee.';
+        banner.hidden = false;
+        banner.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+        banner.focus({ preventScroll: true });
+      });
+    });
+    if (undo) undo.addEventListener('click', function () {
+      if (last) { setJoined(last, false); last.focus(); last = null; }
+      banner.hidden = true;
+    });
+  }
+
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

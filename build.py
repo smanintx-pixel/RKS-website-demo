@@ -342,6 +342,35 @@ def signin(soup, root):
         links = BeautifulSoup('<span class="demo-links">More screens: <a href="MembersLimited.dc.html">Limited access (dues past due)</a><a href="MembersAdminRoster.dc.html">Admin roster upload</a></span>', 'html.parser')
         tail.insert_before(links)
 
+
+def committees_browse(soup, root):
+    ban = root.find(string=re.compile('You joined')).find_parent('div').find_parent('div')
+    ban['data-join-banner'] = ''; ban['hidden'] = ''; ban['role'] = 'status'; ban['tabindex'] = '-1'
+    st = ban.get('style', '').replace('border-color:#164f90', 'border-color:#164f90;border-left:6px solid #164f90')
+    ban['style'] = st
+    txt = ban.find('div')
+    txt.clear()
+    txt.append(BeautifulSoup('<div style="display:flex;gap:14px;align-items:flex-start">'
+        '<span aria-hidden="true" style="flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:#164f90;display:flex;align-items:center;justify-content:center">'
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'
+        '<div style="display:flex;flex-direction:column;gap:3px"><span data-join-title style="font-size:16px;font-weight:700"></span>'
+        '<span style="font-size:14px;line-height:1.5;color:#3a3a3a">The committee chairperson will be in contact with you shortly.</span></div></div>', 'html.parser'))
+    acts = txt.find_next_sibling('div')
+    undo = acts.find('span', string='Undo')
+    b = soup.new_tag('button', type='button', style=undo['style'] + ';background:#FFFFFF;font-family:inherit;cursor:pointer'); b.string = 'Undo'; b['data-join-undo'] = ''
+    undo.replace_with(b)
+    acts.find('a')['data-join-open'] = ''
+    for sp in [x for x in root.find_all('span') if x.get_text(strip=True) == 'Join']:
+        card = sp.find_parent('article')
+        name = card.find('h2').get_text(strip=True).lstrip('#').strip()
+        btn = soup.new_tag('button', type='button', style=sp['style'] + ';border:0;font-family:inherit;cursor:pointer')
+        btn.string = 'Join'; btn['data-join'] = name; btn['aria-label'] = 'Join the %s Committee' % name
+        sp.replace_with(btn)
+        meta = card.find('span', string=re.compile(r'Chair · \d+ members'))
+        if meta: meta['data-join-count'] = ''
+    for mine in root.find_all(string=re.compile(r'My committees · \d+', re.I)):
+        mine.parent['data-my-count'] = ''
+
 def tabs_html(active):
     soup, root, *_ = load('MembersHomeMobile')
     nav = root.find('nav', attrs={'aria-label': 'Tabs'})
@@ -404,6 +433,7 @@ def build():
     for name in APP:
         soup, root, css, title, script = load(name)
         for note in root.find_all(attrs={'role': 'note'}): note.extract()
+        if name == 'MembersCommitteesBrowse': committees_browse(soup, root)
         tag_responsive(root, True); add(root, 'app')
         body = ''
         if name in MOBILE:
