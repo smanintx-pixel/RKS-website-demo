@@ -225,7 +225,7 @@ def page(title, css, body, extra_script='', desc=DESC, body_class=''):
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             '<title>%s</title>\n<meta name="description" content="%s">\n'
             '<meta name="robots" content="noindex">\n'
-            '<link rel="icon" type="image/png" href="%s">\n'
+            '<link rel="icon" type="image/png" href="%s">\n<link rel="preload" href="big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
             '<style>%s</style>\n<link rel="stylesheet" href="site.css">\n</head>\n<body%s>\n<a class="skip" href="#main">Skip to content</a>\n%s\n'
             '<script src="site.js"></script>\n%s</body>\n</html>\n') % (
                 title, desc, ASSET['3f8f7c7bf20d8008f75477e1fdc6fe8c'], css.strip(),

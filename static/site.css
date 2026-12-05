@@ -1,6 +1,8 @@
 /* Rho Kappa Sigma demo site: shared behaviour layer over the page designs */
+@font-face{font-family:"Big Shoulders Display";src:url(big-shoulders-display-latin-800-normal.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:"Big Shoulders Display";src:url(big-shoulders-display-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 /* Design tokens: the four brand colors plus the neutrals and tints the pages use */
-:root{--rks-blue:#164f90;--rks-blue-dark:#0f3868;--rks-white:#ffffff;--rks-black:#000000;--rks-ink:#000000;--rks-ink-2:#3a3a3a;--rks-ink-3:#4a4f55;--rks-muted:#5c6166;--rks-gray:#c8c9c7;--rks-line:#e3e4e2;--rks-side:#ecedec;--rks-pale:#f4f5f5;--rks-tint:#e3e4e2;--rks-tint-2:#f4f5f5;--rks-tint-3:#e3e4e2;--rks-on-blue:#ffffff}
+:root{--rks-display:"Big Shoulders Display",Arial,Helvetica,sans-serif;--rks-blue:#164f90;--rks-blue-dark:#0f3868;--rks-white:#ffffff;--rks-black:#000000;--rks-ink:#000000;--rks-ink-2:#3a3a3a;--rks-ink-3:#4a4f55;--rks-muted:#5c6166;--rks-gray:#c8c9c7;--rks-line:#e3e4e2;--rks-side:#ecedec;--rks-pale:#f4f5f5;--rks-tint:#e3e4e2;--rks-tint-2:#f4f5f5;--rks-tint-3:#e3e4e2;--rks-on-blue:#ffffff}
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{overflow-x:clip}
@@ -298,3 +300,10 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 
 /* ---------- quieter labels: sentence case instead of tracked-out capitals ---------- */
 [style*="text-transform: uppercase"]:not(.keep-caps),[style*="text-transform:uppercase"]:not(.keep-caps){text-transform:none !important;letter-spacing:0 !important}
+
+/* ---------- headings: display face (approved by the chapter); body text stays Arial ---------- */
+.page h1,.page h2,.page h3,.page [data-count],.sf-name,.is-app h1{font-family:var(--rks-display) !important;font-weight:800 !important;letter-spacing:0.01em !important;font-size-adjust:0.52;line-height:1.08 !important;text-wrap:balance}
+.page h1,.is-app h1{font-size-adjust:0.64}
+.page h2{font-size-adjust:0.6}
+.page h3{font-weight:700 !important;font-size-adjust:0.56}
+.page [data-count]{font-size-adjust:0.6}
