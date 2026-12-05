@@ -517,3 +517,6 @@ input[type=checkbox],input[type=radio]{width:22px !important;height:22px !import
 .bro-facts dd small{display:block;font-size:13px;font-weight:400;color:var(--rks-ink-3)}
 @media (max-width:820px){.bro-facts{grid-template-columns:1fr 1fr}.bro-facts div:last-child{grid-column:1 / -1}}
 @media (max-width:820px){.app-top .acct-top{position:absolute;right:12px;top:6px;margin:0}.app-top>:first-child{padding-right:52px}}
+.me-label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.me-tag{padding:3px 9px;border-radius:999px;background:var(--rks-pale);border:1px solid var(--rks-line);font-size:12px;font-weight:700;color:var(--rks-ink-2)}
+.me-fixed{font-size:20px;font-weight:700}

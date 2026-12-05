@@ -540,10 +540,10 @@ def app_profile_details(root):
     if not h: return
     sec = h.find_parent('section')
     box = BeautifulSoup('<section class="me-details" style="%s"><h2 style="margin:0;font-size:17px;font-weight:700">Sigma details</h2>'
-        '<span style="font-size:13px;color:var(--rks-ink-2);padding:4px 0 12px">You enter these yourself. They are not taken from the BluPrint roster, and your birth year is never asked for.</span>'
+        '<span style="font-size:13px;color:var(--rks-ink-2);padding:4px 0 12px">Your birthday and Sigmaversary come from the chapter roster on BluPrint. To correct either one, update BluPrint. It carries over at the next roster update.</span>'
         '<form class="me-form" data-me-details novalidate>'
-        '<div class="me-row"><label for="me-bday">Birthday</label><input id="me-bday" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/DD" value="%s" aria-describedby="me-bday-h"><span class="me-help" id="me-bday-h">Month and day only, like 03/14.</span></div>'
-        '<div class="me-row"><label for="me-sigma">Sigmaversary</label><input id="me-sigma" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" value="%s" aria-describedby="me-sigma-h"><span class="me-help" id="me-sigma-h">The date you were initiated, like 04/14/2018.</span></div>'
+        '<div class="me-row"><span class="me-label">Birthday <span class="me-tag">From the roster</span></span><span class="me-fixed">%s</span><span class="me-help">Month and day only. Your birth year is never shown or kept.</span></div>'
+        '<div class="me-row"><span class="me-label">Sigmaversary <span class="me-tag">From the roster</span></span><span class="me-fixed">%s</span><span class="me-help">Your initiation date on BluPrint.</span></div>'
         '<div class="me-row"><label for="me-init">Initiating chapter</label><input id="me-init" autocomplete="off" maxlength="80" value="%s" aria-describedby="me-init-h"><span class="me-help" id="me-init-h">The chapter you were initiated through.</span></div>'
         '<label class="me-check"><input type="checkbox" id="me-show-bday" checked> Show my birthday to Brothers</label>'
         '<label class="me-check"><input type="checkbox" id="me-show-sigma" checked> Show my Sigmaversary and initiating chapter to Brothers</label>'
@@ -551,6 +551,19 @@ def app_profile_details(root):
         '<div class="me-acts"><button type="submit" class="bro-btn primary">Save Sigma details</button><span class="me-saved" role="status"></span></div>'
         '</form></section>' % (sec.get('style', ''), me['bday'], me['sigma'], esc(me['init'])), 'html.parser')
     sec.insert_before(box)
+
+def roster_birthday(root):
+    """Roster upload keeps the birthday as month and day; the year is dropped."""
+    lab = next((x for x in root.find_all('span') if x.get_text(strip=True) == 'Phone' and x.find_next_sibling('span')), None)
+    if lab:
+        row = copy.copy(lab.parent); sp = row.find_all('span')
+        sp[0].string = 'Birth date'; sp[-1].string = 'Birthday, month and day only'
+        lab.parent.insert_after(row)
+        row2 = copy.copy(row); sp2 = row2.find_all('span')
+        sp2[0].string = 'Initiation date'; sp2[-1].string = 'Sigmaversary'
+        row.insert_after(row2)
+    for x in root.find_all('span'):
+        if x.string and x.string.strip().startswith('Birth date, home address'): x.string = 'Birth year, home address, and every other column.'
 
 def side_exit(root):
     """Sidebar: a labeled way back to the public site, and a sign out that works."""
@@ -808,6 +821,7 @@ def build():
             if top and 'border-bottom' in (top.get('style') or ''): add(top, 'app-top')
         if name == 'MembersDirectory': app_directory_cards(soup, root)
         if name == 'MembersProfile': app_profile_details(root)
+        if name == 'MembersAdminRoster': roster_birthday(root)
         side_rule(root); side_exit(root)
         if main:
             t2 = main.find(class_='app-top')
