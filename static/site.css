@@ -237,3 +237,9 @@ a,button{-webkit-tap-highlight-color:transparent}
   .app-top h1{font-size:19px !important}
   .app-top h1+span{display:none}
 }
+/* chapter app: step cards stack their button underneath on phones */
+@media (max-width:720px){
+  .is-app article[style*="align-items:center;gap:16px"]{flex-wrap:wrap}
+  .is-app article[style*="align-items:center;gap:16px"]>div{flex:1 1 0 !important}
+  .is-app article[style*="align-items:center;gap:16px"]>a,.is-app article[style*="align-items:center;gap:16px"]>button{flex:1 1 100% !important;text-align:center;margin-left:52px}
+}
