@@ -210,7 +210,7 @@ def do_reveal(root):
 
 def page(title, css, body, extra_script='', desc=DESC, body_class=''):
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             '<title>%s</title>\n<meta name="description" content="%s">\n'
             '<meta name="robots" content="noindex">\n'
             '<link rel="icon" type="image/png" href="%s">\n'
