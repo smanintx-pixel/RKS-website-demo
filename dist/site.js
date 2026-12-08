@@ -469,10 +469,145 @@
     });
   }
 
+  /* ---- chapter app: admin store (officers and committee chairs) ---- */
+  function adminStore() {
+    var el = $('#admin-data'); if (!el) return null;
+    var d; try { d = JSON.parse(el.textContent); } catch (e) { return null; }
+    var st = null; try { st = JSON.parse(localStorage.getItem('rks-admin') || 'null'); } catch (e) {}
+    if (!st || !st.officers || !st.chairs) st = { officers: d.officers, custom: [], chairs: d.chairs, log: d.log };
+    var bro = function (id) { return d.brothers.filter(function (b) { return b.id === id; })[0]; };
+    return {
+      d: d, st: st, bro: bro,
+      save: function () { try { localStorage.setItem('rks-admin', JSON.stringify(st)); return true; } catch (e) { return false; } },
+      officerIds: function () { return d.elected.map(function (o) { return st.officers[o]; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); },
+      chairOf: function (c) { return st.chairs[c] || null; },
+      officeOf: function (id) { var all = d.elected.concat(st.custom || []); for (var i = 0; i < all.length; i++) if (st.officers[all[i]] === id) return all[i]; return ''; }
+    };
+  }
+  function adminPage() {
+    var page = $('[data-admin]'); if (!page) return;
+    var A = adminStore(); if (!A) return;
+    var offEl = $('[data-adm-officers]', page), chEl = $('[data-adm-chairs]', page), logEl = $('[data-adm-log]', page), ok = $('.recog-ok', page), addForm = $('[data-adm-add]', page), addIn = $('#adm-office'), addErr = $('.recog-err', addForm);
+    var today = function () { return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
+    var opts = function (cur, none) { return '<option value="">' + none + '</option>' + A.d.brothers.map(function (b) { return '<option value="' + b.id + '"' + (b.id === cur ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join(''); };
+    var slug = function (t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+    var draw = function () {
+      var custom = A.st.custom || [];
+      offEl.innerHTML = A.d.elected.concat(custom).map(function (o) {
+        var isCustom = custom.indexOf(o) > -1, id = 'adm-o-' + slug(o);
+        return '<li><label for="' + id + '">' + esc(o) + (isCustom ? '' : ' <span class="doc-tag">Elected</span>') + '</label><span class="adm-ctl"><select id="' + id + '" data-office="' + esc(o) + '">' + opts(A.st.officers[o], 'Vacant') + '</select>' +
+          (isCustom ? '<button type="button" class="bro-btn" data-office-del="' + esc(o) + '">Remove<span class="sr-only"> the office of ' + esc(o) + '</span></button>' : '') + '</span></li>';
+      }).join('');
+      chEl.innerHTML = A.d.committees.map(function (c) { var id = 'adm-c-' + slug(c); return '<li><label for="' + id + '">' + esc(c) + '</label><span class="adm-ctl"><select id="' + id + '" data-committee="' + esc(c) + '">' + opts(A.st.chairs[c], 'No chair yet') + '</select></span></li>'; }).join('');
+      logEl.innerHTML = (A.st.log || []).map(function (l) { return '<li>' + esc(l.text) + '<small>' + esc(l.when) + '</small></li>'; }).join('');
+    };
+    var done = function (msg, logText, focusSel) {
+      A.st.log = A.st.log || []; A.st.log.unshift({ text: logText, when: today() });
+      var kept = A.save(); draw(); ok.textContent = msg + (kept ? '' : ' It could not be saved on this device.'); ok.hidden = false;
+      if (focusSel) { var f = $(focusSel, page); if (f) f.focus(); }
+    };
+    var me = A.bro(A.d.me).name;
+    page.addEventListener('change', function (e) {
+      var s = e.target; if (s.tagName !== 'SELECT') return;
+      var id = s.value ? +s.value : null, who = id ? A.bro(id).name : null;
+      if (s.hasAttribute('data-office')) {
+        var o = s.getAttribute('data-office'); A.st.officers[o] = id;
+        done(who ? who + ' is now ' + o + '.' : 'The office of ' + o + ' is now vacant.', who ? me + ' named ' + who + ' ' + o : me + ' marked ' + o + ' vacant', '#' + s.id);
+      } else if (s.hasAttribute('data-committee')) {
+        var c = s.getAttribute('data-committee'); A.st.chairs[c] = id;
+        done(who ? who + ' now chairs the ' + c + ' Committee.' : 'The ' + c + ' Committee has no chair.', who ? me + ' named ' + who + ' chair of the ' + c + ' Committee' : me + ' removed the chair of the ' + c + ' Committee', '#' + s.id);
+      }
+    });
+    page.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-office-del]'); if (!b) return; var o = b.getAttribute('data-office-del');
+      A.st.custom = (A.st.custom || []).filter(function (x) { return x !== o; }); delete A.st.officers[o];
+      done('The office of ' + o + ' was removed.', me + ' removed the office of ' + o, '#adm-office');
+    });
+    addForm.addEventListener('submit', function (e) {
+      e.preventDefault(); var v = addIn.value.trim().replace(/\s+/g, ' ');
+      var all = A.d.elected.concat(A.st.custom || []).map(function (x) { return x.toLowerCase(); });
+      var bad = !v ? 'Type the name of the office.' : all.indexOf(v.toLowerCase()) > -1 ? 'That office is already listed.' : '';
+      if (bad) { addErr.textContent = bad; addErr.hidden = false; addIn.focus(); return; }
+      addErr.hidden = true; A.st.custom = (A.st.custom || []).concat([v]); A.st.officers[v] = null; addIn.value = '';
+      done('The office of ' + v + ' was added. Choose who holds it.', me + ' added the office of ' + v, '#adm-o-' + slug(v));
+    });
+    draw();
+  }
+
+  /* ---- chapter app: what a committee chair can do on the committee page ---- */
+  function chairTools() {
+    var bars = $$('[data-invite]'); if (!bars.length) return;
+    var A = adminStore(), com = 'Technology', me = A ? A.d.me : 1;
+    var chairId = A ? A.chairOf(com) : me, isChair = chairId === me;
+    $$('[data-chair-name]').forEach(function (n) { n.textContent = chairId && A ? A.bro(chairId).name : 'none yet'; });
+    if (!isChair) { bars.forEach(function (b) { b.hidden = true; }); return; }
+    var get = function (k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    var FORMS = {
+      post: { h: 'Post an update to the ' + com + ' Committee', p: 'Every member of the committee sees it on this page and on Home. Chapter officers can see it too.', go: 'Post update',
+        f: '<label for="ct-title">Subject</label><input id="ct-title" maxlength="80" autocomplete="off"><label for="ct-body">Message</label><textarea id="ct-body" maxlength="600"></textarea><label class="me-check"><input type="checkbox" id="ct-ack"> Ask members to acknowledge it</label>' },
+      meet: { h: 'Post a committee meeting', p: 'Members see it on this page and on the chapter calendar.', go: 'Post meeting',
+        f: '<label for="ct-title">Meeting name</label><input id="ct-title" maxlength="80" autocomplete="off" value="' + com + ' Committee meeting"><div class="ct-two"><div><label for="ct-date">Date</label><input id="ct-date" type="date"></div><div><label for="ct-time">Start time</label><input id="ct-time" type="time" value="19:00"></div></div><label for="ct-where">Where</label><input id="ct-where" maxlength="120" autocomplete="off" placeholder="A place, or a video call link"><label for="ct-body">Agenda or notes <span style="font-weight:400">(optional)</span></label><textarea id="ct-body" maxlength="400"></textarea>' },
+      doc: { h: 'Add a document to the committee’s files', p: 'It goes in the ' + com + ' Committee folder, which the committee’s members and chapter officers can open.', go: 'Add document',
+        f: '<label for="ct-title">Document name</label><input id="ct-title" maxlength="80" autocomplete="off"><label for="ct-kind">Type</label><select id="ct-kind"><option value="Doc">Google Doc</option><option value="Sheet">Google Sheet</option><option value="PDF">PDF</option></select>' }
+    };
+    var dlg = doc.createElement('dialog'); dlg.className = 'inv-dlg ct-dlg'; dlg.setAttribute('aria-labelledby', 'ct-h'); doc.body.appendChild(dlg);
+    var opener = null, kind = '';
+    var say = function (html) { bars.forEach(function (bar) { var ok = $('.inv-ok', bar); ok.innerHTML = html; ok.hidden = false; }); };
+    var nice = function (dt, tm) { var d = new Date(dt + 'T' + (tm || '00:00')); return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (tm ? ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''); };
+    var draw = function () {
+      var meets = get('rks-chair-meetings'), posts = get('rks-chair-posts');
+      var html = '';
+      if (meets.length) html += '<h3>Upcoming committee meetings</h3><ul class="ct-list">' + meets.map(function (m, i) { return '<li><span><strong>' + esc(m.title) + '</strong><small>' + esc(nice(m.date, m.time)) + (m.where ? ', ' + esc(m.where) : '') + '</small>' + (m.body ? '<small>' + esc(m.body) + '</small>' : '') + '</span><button type="button" data-ct-cancel="' + i + '">Cancel meeting<span class="sr-only"> ' + esc(m.title) + '</span></button></li>'; }).join('') + '</ul>';
+      if (posts.length) html += '<h3>Your updates to the committee</h3><ul class="ct-list">' + posts.map(function (p) { return '<li><span><strong>' + esc(p.title) + '</strong><small>' + esc(p.body) + '</small><small>Posted ' + esc(p.when) + (p.ack ? ', acknowledgment requested' : '') + '</small></span></li>'; }).join('') + '</ul>';
+      $$('[data-chair-out]').forEach(function (o) { o.innerHTML = html; });
+    };
+    var close = function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); if (opener) opener.focus(); };
+    bars.forEach(function (bar) {
+      bar.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-ct-cancel]');
+        if (c) { var m = get('rks-chair-meetings'), gone = m.splice(+c.getAttribute('data-ct-cancel'), 1)[0]; set('rks-chair-meetings', m); draw(); say('The meeting “' + esc(gone.title) + '” was canceled.'); return; }
+        var b = e.target.closest('[data-chair]'); if (!b) return;
+        opener = b; kind = b.getAttribute('data-chair'); var F = FORMS[kind];
+        dlg.innerHTML = '<h2 id="ct-h">' + esc(F.h) + '</h2><p>' + esc(F.p) + '</p><form novalidate>' + F.f + '<p class="recog-err" role="alert" hidden></p><div class="recog-acts"><button type="submit" class="bro-btn primary">' + F.go + '</button><button type="button" class="bro-btn" data-ct-close>Cancel</button></div></form>';
+        if (kind === 'meet') { var dd = new Date(Date.now() + 7 * 864e5); $('#ct-date', dlg).value = dd.getFullYear() + '-' + ('0' + (dd.getMonth() + 1)).slice(-2) + '-' + ('0' + dd.getDate()).slice(-2); }
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+        (kind === 'meet' ? $('#ct-date', dlg) : $('#ct-title', dlg)).focus();
+      });
+    });
+    dlg.addEventListener('click', function (e) { if (e.target.closest('[data-ct-close]')) close(); });
+    dlg.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = function (id) { var x = $('#' + id, dlg); return x ? x.value.trim() : ''; }, err = $('.recog-err', dlg);
+      var fail = function (id, msg) { err.textContent = msg; err.hidden = false; $('#' + id, dlg).focus(); };
+      var when = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+      if (kind === 'post') {
+        if (!v('ct-title')) return fail('ct-title', 'Give the update a subject.');
+        if (!v('ct-body')) return fail('ct-body', 'Write the message.');
+        var p = get('rks-chair-posts'); p.unshift({ title: v('ct-title'), body: v('ct-body'), ack: $('#ct-ack', dlg).checked, when: when }); set('rks-chair-posts', p);
+        close(); draw(); say('Update posted to the members of the ' + com + ' Committee.');
+      } else if (kind === 'meet') {
+        if (!v('ct-title')) return fail('ct-title', 'Give the meeting a name.');
+        if (!v('ct-date')) return fail('ct-date', 'Choose the date.');
+        if (!v('ct-where')) return fail('ct-where', 'Say where it is, or paste the video call link.');
+        var m = get('rks-chair-meetings'); m.push({ title: v('ct-title'), date: v('ct-date'), time: v('ct-time'), where: v('ct-where'), body: v('ct-body') });
+        m.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); }); set('rks-chair-meetings', m);
+        close(); draw(); say('Meeting posted. Committee members will see it here and on the chapter calendar.');
+      } else {
+        if (!v('ct-title')) return fail('ct-title', 'Give the document a name.');
+        var docs; try { docs = JSON.parse(localStorage.getItem('rks-docs') || '[]'); } catch (x) { docs = []; }
+        docs.unshift({ name: v('ct-title'), folder: '# ' + com, by: A ? A.bro(me).name : 'You', updated: 'Today', kind: v('ct-kind') || 'Doc', new: 1 }); set('rks-docs', docs);
+        close(); say('“' + esc(v('ct-title')) + '” was added to the committee’s files. <a href="app-documents.html#technology">Open the committee files</a>');
+      }
+    });
+    draw();
+  }
+
   /* ---- chapter app: documents, committee files and sensitive records access ---- */
   function docStore() {
     var el = $('#docs-data'), bel = $('#brothers-data'); if (!el || !bel) return null;
     var d, bros; try { d = JSON.parse(el.textContent); bros = JSON.parse(bel.textContent); } catch (e) { return null; }
+    var AS = adminStore(); if (AS) { d.officers = AS.officerIds(); bros = bros.map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; c.office = AS.officeOf(b.id) || (AS.d.elected.indexOf(b.office) > -1 ? '' : b.office); return c; }); }
     var get = function (k, fb) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? fb : v; } catch (e) { return fb; } };
     var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
     var bro = function (id) { return bros.filter(function (x) { return x.id === id; })[0]; };
@@ -649,8 +784,10 @@
     var bro = function (id) { return d.brothers.filter(function (b) { return b.id === id; })[0]; };
     var today = function () { return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
 
+    var AS2 = adminStore(), iChair = !AS2 || AS2.chairOf(d.committee) === d.me;
+    if (!iChair) { $$('.inv-hint').forEach(function (h) { h.hidden = true; }); $$('[data-inv-profile]').forEach(function (b) { b.innerHTML = ''; }); }
     /* the chairperson's side, on the committee page */
-    var bars = $$('[data-invite]');
+    var bars = iChair ? $$('[data-invite]') : [];
     if (bars.length) {
       var dlg = doc.createElement('dialog'); dlg.className = 'inv-dlg'; dlg.setAttribute('aria-labelledby', 'inv-h');
       dlg.innerHTML = '<h2 id="inv-h">Invite a Brother to the ' + esc(d.committee) + ' Committee</h2><p>He gets the invitation on his Home screen and chooses whether to join. Only financial Brothers who are not already on the committee are listed.</p>' +
@@ -686,6 +823,7 @@
 
 /* the chairperson's side, from a Brother's profile in the directory */
     window.RKSInviteProfile = function () {
+      if (!iChair) return;
       $$('[data-inv-profile]').forEach(function (box) {
         var id = +box.getAttribute('data-inv-profile'), b = bro(id); if (!b || id === d.me) { box.innerHTML = ''; return; }
         var out = get('rks-invites-out', []), mine = out.filter(function (x) { return x.id === id; })[0];
@@ -882,6 +1020,6 @@
     }
   }
 
-  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); meForm(); documents(); recordsAccess(); donate(); invites(); }
+  function init() { mountComponent(); header(); banner(); motion(); slideshow(); lightbox(); directory(); signin(); committees(); revealWords(); tilt(); cardStack(); lazyBg(); skipTarget(); welcome(); brothers(); inchRule(); recognize(); account(); meForm(); documents(); recordsAccess(); donate(); invites(); adminPage(); chairTools(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

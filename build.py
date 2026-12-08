@@ -531,7 +531,7 @@ def acct_html(extra=''):
     """Phone account button: Profile, Chapter website, Sign out."""
     ACCT_N[0] += 1; mid = 'acct-menu-%d' % ACCT_N[0]
     return ('<div class="acct %s"><button type="button" class="acct-btn" aria-haspopup="true" aria-expanded="false" aria-controls="%s" aria-label="Your account, Bro. Sample Adams"><span aria-hidden="true">BR</span></button>'
-            '<div class="acct-menu" id="%s" hidden><a href="MembersProfile.dc.html">Profile</a><a href="Main.dc.html">Chapter website</a><a href="Main.dc.html" data-signout>Sign out</a></div></div>') % (extra, mid, mid)
+            '<div class="acct-menu" id="%s" hidden><a href="MembersProfile.dc.html">Profile</a><a href="app-admin.html">Admin</a><a href="Main.dc.html">Chapter website</a><a href="Main.dc.html" data-signout>Sign out</a></div></div>') % (extra, mid, mid)
 
 def app_profile_details(root):
     """Own profile: birthday, Sigmaversary and initiating chapter, entered by the Brother himself."""
@@ -635,14 +635,25 @@ def invite_data():
 def invite_bar(root):
     """Committee page: the chairperson can invite a Brother to join."""
     for t in root.find_all(string=True):
-        if 'Chair: Bro. Sample Carter' in t: t.replace_with(t.replace('Chair: Bro. Sample Carter', 'Chair: Bro. Sample Adams'))
+        if 'Chair: Bro. Sample Carter' in t:
+            pre, post = t.split('Chair: Bro. Sample Carter', 1)
+            t.replace_with(BeautifulSoup(esc(pre) + 'Chair: <span data-chair-name>Bro. Sample Adams</span>' + esc(post), 'html.parser'))
+    for t in root.find_all(string=True):   # the static composer is replaced by the chair tools
+        if t.strip().startswith('Share an update'):
+            card = next((e for e in t.parents if 'border-radius:16px' in (e.get('style') or '') and re.search(r'background:(#fff(fff)?|var\(--rks-white\))', e.get('style') or '', re.I)), None)
+            if card: card.decompose()
+            break
     for sp in root.find_all(['span', 'a']):
         if sp.get_text(strip=True) == 'Updates' and '999px' in (sp.get('style') or ''):
             row = sp.parent
             if row.find_next_sibling(attrs={'data-invite': True}): continue
             row.insert_after(BeautifulSoup('<div class="inv-bar" data-invite><p class="inv-role">You chair this committee.</p>'
-                '<button type="button" class="bro-btn primary" data-invite-open>Invite a Brother</button>'
-                '<p class="inv-ok" role="status" hidden></p><ul class="inv-pending" aria-label="Invitations waiting for an answer"></ul></div>', 'html.parser'))
+                '<div class="chair-acts"><button type="button" class="bro-btn primary" data-chair="post">Post an update</button>'
+                '<button type="button" class="bro-btn" data-chair="meet">Post a meeting</button>'
+                '<button type="button" class="bro-btn" data-chair="doc">Add a document</button>'
+                '<button type="button" class="bro-btn" data-invite-open>Invite a Brother</button></div>'
+                '<p class="inv-ok" role="status" hidden></p><ul class="inv-pending" aria-label="Invitations waiting for an answer"></ul>'
+                '<div class="chair-out" data-chair-out></div></div>', 'html.parser'))
             break
 
 def files_tab(root):
@@ -679,8 +690,47 @@ def app_access_page():
     tabs = tabs_html(''); add(tabs, 'app-tabs', 'm-only')
     return final_html(fix_urls(page('Sensitive records access, Rho Kappa Sigma chapter app', css, str(root) + str(tabs), body_class='is-app')))
 
+ELECTED = ['President', '1st Vice President', '2nd Vice President', 'Secretary', 'Treasurer']
+COMMITTEES = ['Technology', 'Sigma Beta Club', 'Bigger and Better Business', 'Education', 'Social Action', 'Scholarship', 'Membership', 'President\u2019s Select']
+def admin_data():
+    by_office = dict((b['office'], b['id']) for b in BROTHERS if b['office'])
+    chairs = dict((c, None) for c in COMMITTEES)
+    chairs.update({'Technology': 1, 'Sigma Beta Club': 11, 'Education': 5, 'Social Action': 6, 'Membership': 12})
+    return '<script type="application/json" id="admin-data">%s</script>' % json.dumps(dict(
+        me=1, elected=ELECTED, committees=COMMITTEES, officers=dict((o, by_office.get(o)) for o in ELECTED), chairs=chairs,
+        brothers=[dict(id=b['id'], name=b['name']) for b in BROTHERS],
+        log=[dict(text='Bro. Sample Adams named Bro. Sample Evans chair of the Education Committee', when='November 4, 2026')]))
+
+def app_admin_page():
+    soup, root, css, title, script = load('MembersDirectory')
+    for note in root.find_all(attrs={'role': 'note'}): note.extract()
+    tag_responsive(root, True); add(root, 'app'); side_rule(root); side_exit(root)
+    for aside in root.find_all('aside'):
+        for o in aside.find_all('a', recursive=False):
+            if o.get('aria-current'): del o['aria-current']
+            if 'background:var(--rks-blue)' in (o.get('style') or '') or 'background:#164f90' in (o.get('style') or '').lower():
+                o['style'] = re.sub(r'background:[^;]+;?', '', o['style']).replace('color:var(--rks-white)', 'color:var(--rks-ink)').replace('color:#FFFFFF', 'color:var(--rks-ink)')
+                sv = o.find('svg')
+                if sv: sv['stroke'] = '#3a3a3a'
+    main = root.find('main'); main['id'] = 'main'; main['tabindex'] = '-1'
+    for k in list(main.find_all(True, recursive=False)): k.decompose()
+    main.append(BeautifulSoup(
+        '<div class="rule-page acc-page adm-page" data-admin>' + acct_html('m-only acct-float') +
+        '<a class="bro-back" href="MembersDashboard.dc.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Home</a>'
+        '<header class="acc-head"><h1>Admin</h1><p>Name the chapter\u2019s officers and committee chairs. Changes take effect as soon as you choose a Brother.</p></header>'
+        '<p class="recog-ok" role="status" hidden></p>'
+        '<section class="doc-box"><h2>Officers</h2><p>Elected officers can open Board only records and manage who else can.</p><ul class="adm-list" data-adm-officers></ul>'
+        '<form class="acc-add" data-adm-add novalidate><label for="adm-office">Add another office</label><div class="acc-row"><input id="adm-office" maxlength="40" autocomplete="off" placeholder="Chaplain, Parliamentarian, Historian"><button type="submit" class="bro-btn">Add office</button></div><p class="recog-err" role="alert" hidden></p></form></section>'
+        '<section class="doc-box"><h2>Committee chairs</h2><p>A chair can post updates to the committee\u2019s members, post committee meetings, add documents to the committee\u2019s folder and invite Brothers to join.</p><ul class="adm-list" data-adm-chairs></ul></section>'
+        '<section class="doc-box"><h2>Other admin tools</h2><div class="adm-links"><a class="bro-btn" href="MembersAdminRoster.dc.html">Upload the BluPrint roster</a><a class="bro-btn" href="app-records-access.html">Sensitive records access</a></div></section>'
+        '<section class="doc-box"><h2>Change log</h2><p>Every change is recorded with who made it and when.</p><ul class="acc-log" data-adm-log></ul></section>'
+        '</div>', 'html.parser'))
+    tabs = tabs_html(''); add(tabs, 'app-tabs', 'm-only')
+    return final_html(fix_urls(page('Admin, Rho Kappa Sigma chapter app', css, str(root) + str(tabs), body_class='is-app')))
+
 def side_exit(root):
     """Sidebar: a labeled way back to the public site, and a sign out that works."""
+    if not root.find(id='admin-data'): root.append(BeautifulSoup(admin_data(), 'html.parser'))
     for aside in root.find_all('aside'):
         if aside.find(attrs={'data-site-link': True}): continue
         gm = next((a for a in aside.find_all('a') if a.get_text(' ', strip=True).startswith('Chat in GroupMe')), None)
@@ -689,6 +739,8 @@ def side_exit(root):
         st = gm.get('style', '')
         web = BeautifulSoup('<a data-site-link href="Main.dc.html" style="%s"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><span>Chapter website</span></a>' % st, 'html.parser')
         gm.insert_before(web)
+        adm = BeautifulSoup('<a data-admin-link href="app-admin.html" style="%s"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Admin</span></a>' % st, 'html.parser')
+        aside.find(attrs={'data-site-link': True}).insert_before(adm)
         if prof:
             for sp in prof.find_all('span'):
                 if sp.string and 'Sign out' in sp.string: sp.string = 'View profile'
@@ -977,6 +1029,7 @@ def build():
     open(os.path.join(DIST, 'app-brother.html'), 'w', encoding='utf-8').write(app_brother_page())
     open(os.path.join(DIST, 'app-12-inch-rule.html'), 'w', encoding='utf-8').write(app_rule_page())
     open(os.path.join(DIST, 'app-records-access.html'), 'w', encoding='utf-8').write(app_access_page())
+    open(os.path.join(DIST, 'app-admin.html'), 'w', encoding='utf-8').write(app_admin_page())
     # interactive walkthrough for reviewers, served at /walkthrough/
     wt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walkthrough')
     if os.path.isdir(wt): shutil.copytree(wt, os.path.join(DIST, 'walkthrough'))
